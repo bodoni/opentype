@@ -1,7 +1,7 @@
 [package]
 name = "opentype"
-version = "0.39.1"
-edition = "2021"
+version = "0.40.0"
+edition = "2024"
 license = "Apache-2.0 OR MIT"
 authors = [
     "Ivan Ukhov <ivan.ukhov@gmail.com>",
@@ -27,6 +27,6 @@ ignore-incomplete-marks = []
 ignore-invalid-checksums = []
 
 [dependencies]
-postscript = "0.19"
-truetype = "0.48"
-typeface = "0.5"
+postscript = "0.21"
+truetype = "0.49.2"
+typeface = "0.6"

@@ -6,9 +6,9 @@ mod element;
 
 pub use element::*;
 
+use crate::Result;
 use crate::layout::Class;
 use crate::variations::item::Store;
-use crate::Result;
 
 macro_rules! field(
     ($table:expr => $field:ident, $enumeration:ident::{$($variant:ident),*}) => (

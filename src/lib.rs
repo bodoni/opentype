@@ -51,7 +51,7 @@ mod file;
 mod font;
 mod table;
 
-pub use typeface::{tape, value, walue, Error, Result};
+pub use typeface::{Error, Result, tape, value, walue};
 
 pub use file::File;
 pub use font::Font;

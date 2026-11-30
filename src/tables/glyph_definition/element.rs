@@ -1,5 +1,5 @@
-use crate::layout::{Correction, Coverage};
 use crate::Result;
+use crate::layout::{Correction, Coverage};
 
 table! {
     /// A glyph attachment.

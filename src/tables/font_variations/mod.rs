@@ -3,7 +3,7 @@
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/fvar
 
 use truetype::tables::names::NameID;
-use truetype::{q32, Result, Tag};
+use truetype::{Result, Tag, q32};
 
 table! {
     @define

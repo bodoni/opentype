@@ -1,6 +1,6 @@
+use crate::Result;
 use crate::layout::feature::Variations;
 use crate::layout::{Features, Lookups, Scripts};
-use crate::Result;
 
 /// A layout directory.
 #[derive(Clone, Debug)]

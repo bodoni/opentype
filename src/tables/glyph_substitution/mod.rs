@@ -6,8 +6,8 @@ mod element;
 
 use truetype::GlyphID;
 
-use crate::layout::{ChainedContext, Context, Coverage, Directory};
 use crate::Result;
+use crate::layout::{ChainedContext, Context, Coverage, Directory};
 
 pub use element::*;
 

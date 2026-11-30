@@ -6,8 +6,8 @@ mod element;
 
 pub use element::*;
 
-use crate::layout::{ChainedContext, Class, Context, Coverage, Directory};
 use crate::Result;
+use crate::layout::{ChainedContext, Class, Context, Coverage, Directory};
 
 /// A glyph positioning.
 pub type GlyphPositioning = Directory<Type>;

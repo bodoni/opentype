@@ -2,8 +2,8 @@
 
 use truetype::GlyphID;
 
-use crate::layout::{Class, Coverage};
 use crate::Result;
+use crate::layout::{Class, Coverage};
 
 /// A contextual lookup.
 #[derive(Clone, Debug)]

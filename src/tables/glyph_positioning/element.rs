@@ -1,7 +1,7 @@
 use truetype::GlyphID;
 
-use crate::layout::Correction;
 use crate::Result;
+use crate::layout::Correction;
 
 /// An anchor.
 #[derive(Clone, Debug)]

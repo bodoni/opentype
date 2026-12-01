@@ -2,4 +2,5 @@
 //!
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/otvarcommonformats
 
+pub mod index;
 pub mod item;

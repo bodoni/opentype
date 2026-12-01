@@ -6,8 +6,8 @@ use truetype::tables::{
 use truetype::{self, Tag};
 
 use crate::tables::{
-    ColorPalettes, FontVariations, GlyphDefinition, GlyphPositioning, GlyphSubstitution,
-    GlyphVariations,
+    ColorGlyphs, ColorPalettes, FontVariations, GlyphDefinition, GlyphPositioning,
+    GlyphSubstitution, GlyphVariations,
 };
 
 /// A type representing a font table.
@@ -29,6 +29,7 @@ macro_rules! implement {
 
 implement! {
     b"CFF " => FontSet,
+    b"COLR" => ColorGlyphs,
     b"CPAL" => ColorPalettes,
     b"GDEF" => GlyphDefinition,
     b"GPOS" => GlyphPositioning,

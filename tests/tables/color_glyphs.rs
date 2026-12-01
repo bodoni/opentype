@@ -1,0 +1,112 @@
+mod kalnia_glaze {
+    use opentype::tables::color_glyphs::{ColorGlyphs, Header, Paint};
+    use opentype::value::Read;
+
+    #[test]
+    fn read() {
+        let table: ColorGlyphs = ok!(Read::read(&mut setup!(KalniaGlaze, "COLR")));
+        let header = match table.header {
+            Header::Version1(ref value) => value,
+            _ => unreachable!(),
+        };
+        assert!(table.glyphs.is_empty());
+        assert!(table.layers.is_empty());
+        let glyph_paints = ok!(table.glyph_paints.as_ref());
+        assert_eq!(glyph_paints.records.len(), 387);
+        assert_eq!(ok!(table.layer_paints.as_ref()).offsets.len(), 714);
+        assert!(table.clips.is_none());
+        assert_eq!(table.paints.len(), 1698);
+
+        let map = ok!(table.map.as_ref());
+        assert_eq!(map.count, 1870);
+        assert_eq!(map.get(0), Some((0xffff, 0xffff)));
+        assert_eq!(ok!(table.variations.as_ref()).records.len(), 1);
+
+        let record = &glyph_paints.records[0];
+        assert_eq!(record.glyph_id, 0);
+        let offset = header.glyph_paint_offset + record.paint_offset;
+        let paint = match ok!(table.paints.get(&offset)) {
+            Paint::Glyph(value) => value,
+            _ => unreachable!(),
+        };
+        assert_eq!(paint.glyph_id, 0);
+        assert!(table.paints.contains_key(&(offset + paint.paint_offset.0)));
+
+        let (mut constant, mut variable, mut stop_count) = (0, 0, 0);
+        for paint in table.paints.values() {
+            if let Paint::LinearGradient(value) = paint {
+                assert_eq!(
+                    value.color_line.stops.len(),
+                    value.color_line.stop_count as usize
+                );
+                stop_count += value.color_line.stops.len();
+                let mut stops = value.color_line.stops.iter();
+                if value.variation_index.is_some() {
+                    assert!(stops.all(|stop| stop.variation_index.is_some()));
+                    variable += 1;
+                } else {
+                    assert!(stops.all(|stop| stop.variation_index.is_none()));
+                    constant += 1;
+                }
+            }
+        }
+        assert_eq!(constant, 310);
+        assert_eq!(variable, 287);
+        assert_eq!(stop_count, 2985);
+    }
+}
+
+mod noto_color_emoji {
+    use opentype::tables::color_glyphs::{ClipBox, ColorGlyphs, Paint};
+    use opentype::value::Read;
+
+    #[test]
+    fn read() {
+        let table: ColorGlyphs = ok!(Read::read(&mut setup!(NotoColorEmoji, "COLR")));
+        assert_eq!(ok!(table.glyph_paints.as_ref()).records.len(), 3837);
+        assert_eq!(ok!(table.layer_paints.as_ref()).offsets.len(), 68637);
+        assert!(table.map.is_none());
+        assert!(table.variations.is_none());
+
+        let clips = ok!(table.clips.as_ref());
+        assert_eq!(clips.records.len(), 1966);
+        let clip = &clips.records[0];
+        assert_eq!((clip.start_glyph_id, clip.end_glyph_id), (2, 3));
+        let clip_box = match clip.clip_box {
+            ClipBox::Format1(ref value) => value,
+            _ => unreachable!(),
+        };
+        assert_eq!(
+            (
+                clip_box.min_x,
+                clip_box.min_y,
+                clip_box.max_x,
+                clip_box.max_y,
+            ),
+            (480, 192, 800, 512),
+        );
+
+        assert_eq!(table.paints.len(), 83843);
+        let mut counts = [0; 10];
+        for paint in table.paints.values() {
+            let index = match paint {
+                Paint::LayerReference(_) => 0,
+                Paint::Solid(_) => 1,
+                Paint::LinearGradient(_) => 2,
+                Paint::RadialGradient(_) => 3,
+                Paint::Glyph(_) => 4,
+                Paint::Transform(_) => 5,
+                Paint::Translate(_) => 6,
+                Paint::Scale(_) => 7,
+                Paint::ScaleAroundCenter(_) => 8,
+                Paint::Composite(_) => 9,
+                _ => unreachable!(),
+            };
+            counts[index] += 1;
+        }
+        assert_eq!(
+            counts,
+            [6809, 4797, 2380, 4202, 48468, 15736, 109, 776, 4, 562],
+        );
+    }
+}

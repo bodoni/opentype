@@ -33,6 +33,7 @@ pub extern crate postscript;
 pub extern crate truetype;
 
 #[macro_use(
+    choices,
     dereference,
     flags,
     jump_take,

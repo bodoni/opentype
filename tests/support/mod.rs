@@ -70,6 +70,7 @@ impl Fixture {
                 _ => unreachable!(),
             },
             Fixture::KalniaGlaze => match table {
+                "COLR" => 118428,
                 "CPAL" => 148600,
                 "gvar" => 170396,
                 _ => unreachable!(),
@@ -82,6 +83,7 @@ impl Fixture {
                 _ => unreachable!(),
             },
             Fixture::NotoColorEmoji => match table {
+                "COLR" => 458792,
                 "CPAL" => 10976,
                 _ => unreachable!(),
             },

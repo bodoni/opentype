@@ -2,6 +2,7 @@
 mod support;
 
 mod tables {
+    mod color_glyphs;
     mod color_palettes;
     mod font_variations;
     mod glyph_definition;

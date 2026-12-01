@@ -134,13 +134,15 @@ table! {
     }
 }
 
-table! {
-    /// An extension substitution.
-    pub ExtensionSubstitution { // ExtensionSubstFormat1
-        format (u16) = { 1 }, // SubstFormat
-        r#type (u16), // ExtensionLookupType
-        offset (u32), // ExtensionOffset
-    }
+/// An extension substitution.
+#[derive(Clone, Debug)]
+#[rustfmt::skip]
+pub struct ExtensionSubstitution { // ExtensionSubstFormat1
+    pub format: u16, // SubstFormat
+    pub r#type: u16, // ExtensionLookupType
+    pub offset: u32, // ExtensionOffset
+
+    pub table: Box<Type>,
 }
 
 table! {
@@ -199,6 +201,28 @@ impl crate::walue::Read<'static> for Type {
     }
 }
 
+impl crate::value::Read for ExtensionSubstitution {
+    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
+        let position = tape.position()?;
+        let format = tape.take()?;
+        if format != 1 {
+            raise!("found an unknown format of the extension substitution ({format})");
+        }
+        let r#type = tape.take()?;
+        if r#type == 7 {
+            raise!("found a malformed extension substitution");
+        }
+        let offset = tape.take()?;
+        let table = jump_take_given!(@unwrap tape, position, offset, r#type);
+        Ok(Self {
+            format,
+            r#type,
+            offset,
+            table: Box::new(table),
+        })
+    }
+}
+
 impl crate::value::Read for SingleSubstitution {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<u16>()? {
@@ -206,5 +230,56 @@ impl crate::value::Read for SingleSubstitution {
             2 => Self::Format2(tape.take()?),
             value => raise!("found an unknown format of the single substitution ({value})"),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Cursor;
+
+    use super::{SingleSubstitution, Type};
+    use crate::layout::Coverage;
+    use crate::walue::Read;
+
+    macro_rules! ok(($result:expr) => ($result.unwrap()));
+
+    #[test]
+    fn extension_substitution() {
+        #[rustfmt::skip]
+        let data: &[u8] = &[
+            0xff, 0xff, // padding
+            0, 1, 0, 1, 0, 0, 0, 10, // ExtensionSubstFormat1
+            0xff, 0xff, // padding
+            0, 1, 0, 6, 0, 5, // SingleSubstFormat1
+            0, 1, 0, 2, 0, 10, 0, 11, // CoverageFormat1
+        ];
+        let mut tape = Cursor::new(data);
+        tape.set_position(2);
+        let table = match ok!(Type::read(&mut tape, 7)) {
+            Type::ExtensionSubstitution(table) => table,
+            _ => unreachable!(),
+        };
+        assert_eq!(table.format, 1);
+        assert_eq!(table.r#type, 1);
+        assert_eq!(table.offset, 10);
+        match &*table.table {
+            Type::SingleSubstitution(SingleSubstitution::Format1(table)) => {
+                assert_eq!(table.delta_glyph_id, 5);
+                match &table.coverage {
+                    Coverage::Format1(coverage) => assert_eq!(coverage.glyph_ids, [10, 11]),
+                    _ => unreachable!(),
+                }
+            }
+            _ => unreachable!(),
+        }
+
+        #[rustfmt::skip]
+        let data: &[u8] = &[
+            0, 1, 0, 7, 0, 0, 0, 8, // ExtensionSubstFormat1
+            0, 1, 0, 1, 0, 0, 0, 8, // ExtensionSubstFormat1
+            0, 1, 0, 6, 0, 5, // SingleSubstFormat1
+            0, 1, 0, 2, 0, 10, 0, 11, // CoverageFormat1
+        ];
+        assert!(Type::read(&mut Cursor::new(data), 7).is_err());
     }
 }

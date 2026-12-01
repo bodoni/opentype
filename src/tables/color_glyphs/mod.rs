@@ -6,7 +6,7 @@ pub mod paint;
 
 mod element;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use truetype::GlyphID;
 use typeface::u24;
@@ -195,6 +195,104 @@ table! {
     }
 }
 
+impl ColorGlyphs {
+    /// Compute the closure of a set of glyphs.
+    ///
+    /// The result contains the given glyphs and all the glyphs that are needed for drawing them
+    /// according to both versions of the table.
+    pub fn closure(&self, glyph_ids: &BTreeSet<GlyphID>) -> BTreeSet<GlyphID> {
+        let (glyph_paint_offset, layer_paint_offset) = match self.header {
+            Header::Version0(_) => (0, 0),
+            Header::Version1(ref header) => (header.glyph_paint_offset, header.layer_paint_offset),
+        };
+        let glyphs = self
+            .glyphs
+            .iter()
+            .map(|record| (record.glyph_id, record))
+            .collect::<BTreeMap<_, _>>();
+        let glyph_paints = self
+            .glyph_paints
+            .iter()
+            .flat_map(|value| value.records.iter())
+            .filter_map(|record| {
+                glyph_paint_offset
+                    .checked_add(record.paint_offset)
+                    .map(|offset| (record.glyph_id, offset))
+            })
+            .collect::<BTreeMap<_, _>>();
+        let layer_paints = self
+            .layer_paints
+            .as_ref()
+            .map(|value| &*value.offsets)
+            .unwrap_or_default();
+
+        // The paints form a graph where glyphs and layers can refer to one another. Each glyph
+        // and each paint are visited only once.
+        let mut values = glyph_ids.clone();
+        let mut glyph_ids = glyph_ids.iter().copied().collect::<Vec<_>>();
+        let mut seen_glyph_ids = BTreeSet::new();
+        let mut offsets = vec![];
+        let mut seen_offsets = BTreeSet::new();
+        while let Some(glyph_id) = glyph_ids.pop() {
+            if !seen_glyph_ids.insert(glyph_id) {
+                continue;
+            }
+            if let Some(record) = glyphs.get(&glyph_id) {
+                let start = record.layer_index as usize;
+                let end = (start + record.layer_count as usize).min(self.layers.len());
+                values.extend(
+                    self.layers
+                        .get(start..end)
+                        .into_iter()
+                        .flatten()
+                        .map(|layer| layer.glyph_id),
+                );
+            }
+            offsets.extend(glyph_paints.get(&glyph_id).copied());
+            while let Some(offset) = offsets.pop() {
+                if !seen_offsets.insert(offset) {
+                    continue;
+                }
+                let paint = match self.paints.get(&offset) {
+                    Some(paint) => paint,
+                    _ => continue,
+                };
+                match paint {
+                    Paint::LayerReference(value) => {
+                        let start = value.layer_index as usize;
+                        let end = start
+                            .saturating_add(value.layer_count as usize)
+                            .min(layer_paints.len());
+                        offsets.extend(
+                            layer_paints
+                                .get(start..end)
+                                .into_iter()
+                                .flatten()
+                                .filter_map(|offset| layer_paint_offset.checked_add(*offset)),
+                        );
+                    }
+                    Paint::Glyph(value) => {
+                        values.insert(value.glyph_id);
+                    }
+                    Paint::GlyphReference(value) => {
+                        values.insert(value.glyph_id);
+                        glyph_ids.push(value.glyph_id);
+                    }
+                    _ => {}
+                }
+                offsets.extend(
+                    paint
+                        .paint_offsets()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|other| offset.checked_add(other)),
+                );
+            }
+        }
+        values
+    }
+}
+
 impl crate::value::Read for ColorGlyphs {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         let position = tape.position()?;
@@ -316,10 +414,128 @@ mod tests {
 
     use typeface::u24;
 
-    use super::{ColorGlyphs, CompositeMode, Header, Paint};
+    use super::{
+        ColorGlyphs, CompositeMode, Glyph, GlyphPaint, GlyphPaints, Header, Header1, Layer,
+        LayerPaints, Paint, paint,
+    };
     use crate::value::Read;
 
     macro_rules! ok(($result:expr) => ($result.unwrap()));
+
+    #[test]
+    fn closure() {
+        // The first glyph refers to two layers, one of which refers to the second glyph, and the
+        // second glyph refers back to the first one. The third glyph is of version 0.
+        let table = ColorGlyphs {
+            header: Header::Version1(Header1 {
+                version: 1,
+                glyph_paint_offset: 100,
+                layer_paint_offset: 200,
+                ..Default::default()
+            }),
+            glyphs: vec![Glyph {
+                glyph_id: 3,
+                layer_index: 1,
+                layer_count: 2,
+            }],
+            layers: vec![
+                Layer {
+                    glyph_id: 12,
+                    palette_index: 0,
+                },
+                Layer {
+                    glyph_id: 13,
+                    palette_index: 0,
+                },
+                Layer {
+                    glyph_id: 14,
+                    palette_index: 1,
+                },
+            ],
+            glyph_paints: Some(GlyphPaints {
+                count: 2,
+                records: vec![
+                    GlyphPaint {
+                        glyph_id: 1,
+                        paint_offset: 0,
+                    },
+                    GlyphPaint {
+                        glyph_id: 2,
+                        paint_offset: 10,
+                    },
+                ],
+            }),
+            layer_paints: Some(LayerPaints {
+                count: 3,
+                offsets: vec![100, 120, 130],
+            }),
+            clips: None,
+            map: None,
+            variations: None,
+            paints: [
+                (
+                    100,
+                    Paint::LayerReference(paint::LayerReference {
+                        format: 1,
+                        layer_count: 2,
+                        layer_index: 0,
+                    }),
+                ),
+                (
+                    110,
+                    Paint::Glyph(paint::Glyph {
+                        format: 10,
+                        paint_offset: u24(5),
+                        glyph_id: 11,
+                    }),
+                ),
+                (
+                    115,
+                    Paint::GlyphReference(paint::GlyphReference {
+                        format: 11,
+                        glyph_id: 1,
+                    }),
+                ),
+                (
+                    300,
+                    Paint::Glyph(paint::Glyph {
+                        format: 10,
+                        paint_offset: u24(10),
+                        glyph_id: 10,
+                    }),
+                ),
+                (
+                    310,
+                    Paint::Solid(paint::Solid {
+                        format: 2,
+                        ..Default::default()
+                    }),
+                ),
+                (
+                    320,
+                    Paint::GlyphReference(paint::GlyphReference {
+                        format: 11,
+                        glyph_id: 2,
+                    }),
+                ),
+                (
+                    330,
+                    Paint::Glyph(paint::Glyph {
+                        format: 10,
+                        paint_offset: u24(0),
+                        glyph_id: 15,
+                    }),
+                ),
+            ]
+            .into(),
+        };
+
+        assert!(table.closure(&[].into()).is_empty());
+        assert_eq!(table.closure(&[1].into()), [1, 2, 10, 11].into());
+        assert_eq!(table.closure(&[2].into()), [1, 2, 10, 11].into());
+        assert_eq!(table.closure(&[3].into()), [3, 13, 14].into());
+        assert_eq!(table.closure(&[7, 10].into()), [7, 10].into());
+    }
 
     #[test]
     fn version0() {

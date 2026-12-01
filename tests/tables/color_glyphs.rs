@@ -1,6 +1,22 @@
 mod kalnia_glaze {
+    use std::collections::BTreeSet;
+
     use opentype::tables::color_glyphs::{ColorGlyphs, Header, Paint};
     use opentype::value::Read;
+
+    #[test]
+    fn closure() {
+        let table: ColorGlyphs = ok!(Read::read(&mut setup!(KalniaGlaze, "COLR")));
+
+        let glyph_ids = (0..1138).collect::<BTreeSet<_>>();
+        assert_eq!(table.closure(&glyph_ids), glyph_ids);
+
+        let glyph_ids = (0..100).collect::<BTreeSet<_>>();
+        let other = table.closure(&glyph_ids);
+        assert_eq!(other.len(), 198);
+        assert!(other.is_superset(&glyph_ids));
+        assert_eq!(table.closure(&other), other);
+    }
 
     #[test]
     fn read() {
@@ -57,8 +73,24 @@ mod kalnia_glaze {
 }
 
 mod noto_color_emoji {
+    use std::collections::BTreeSet;
+
     use opentype::tables::color_glyphs::{ClipBox, ColorGlyphs, Paint};
     use opentype::value::Read;
+
+    #[test]
+    fn closure() {
+        let table: ColorGlyphs = ok!(Read::read(&mut setup!(NotoColorEmoji, "COLR")));
+
+        let glyph_ids = (0..100).collect::<BTreeSet<_>>();
+        let other = table.closure(&glyph_ids);
+        assert_eq!(other.len(), 389);
+        assert!(other.is_superset(&glyph_ids));
+        assert_eq!(table.closure(&other), other);
+
+        let glyph_ids = (0..39537).step_by(7).collect::<BTreeSet<_>>();
+        assert_eq!(table.closure(&glyph_ids).len(), 13585);
+    }
 
     #[test]
     fn read() {

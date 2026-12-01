@@ -26,7 +26,7 @@ pub enum Type {
     ContextualSubstitution(Context),
     ChainedContextualSubstitution(ChainedContext),
     ExtensionSubstitution(ExtensionSubstitution),
-    ReverseChainedContextualSubstibution(ReverseChainedContextualSubstibution),
+    ReverseChainedContextualSubstitution(ReverseChainedContextualSubstitution),
 }
 
 /// A single substitution.
@@ -150,7 +150,7 @@ pub struct ExtensionSubstitution { // ExtensionSubstFormat1
 table! {
     @position
     /// A reversed chained contextual substitution.
-    pub ReverseChainedContextualSubstibution { // ReverseChainSingleSubstFormat1
+    pub ReverseChainedContextualSubstitution { // ReverseChainSingleSubstFormat1
         format               (u16), // substFormat
         coverage_offset      (u16), // coverageOffset
         backward_glyph_count (u16), // backtrackGlyphCount
@@ -271,7 +271,7 @@ impl Type {
             // other lookups, and hence there is nothing to do.
             Self::ContextualSubstitution(_) | Self::ChainedContextualSubstitution(_) => {}
             Self::ExtensionSubstitution(table) => table.table.close(glyph_ids, values),
-            Self::ReverseChainedContextualSubstibution(table) => {
+            Self::ReverseChainedContextualSubstitution(table) => {
                 values.extend(
                     cover(&table.coverage, glyph_ids)
                         .filter_map(|index| table.glyph_ids.get(index)),
@@ -293,7 +293,7 @@ impl crate::walue::Read<'static> for Type {
             5 => Self::ContextualSubstitution(tape.take()?),
             6 => Self::ChainedContextualSubstitution(tape.take()?),
             7 => Self::ExtensionSubstitution(tape.take()?),
-            8 => Self::ReverseChainedContextualSubstibution(tape.take()?),
+            8 => Self::ReverseChainedContextualSubstitution(tape.take()?),
             value => raise!("found an unknown type of glyph substitution ({value})"),
         })
     }
@@ -338,7 +338,7 @@ mod tests {
     use super::{
         AlternateSubstitution, Alternates, ExtensionSubstitution, GlyphSubstitution, Ligature,
         LigatureSubstitution, Ligatures, MultipleSubstitution,
-        ReverseChainedContextualSubstibution, Sequence, SingleSubstitution, SingleSubstitution1,
+        ReverseChainedContextualSubstitution, Sequence, SingleSubstitution, SingleSubstitution1,
         SingleSubstitution2, Type,
     };
     use crate::layout::Coverage;
@@ -352,7 +352,7 @@ mod tests {
     fn closure() {
         // The lookups are given in the order opposite to the one they are triggered in.
         let tables = vec![
-            Type::ReverseChainedContextualSubstibution(ReverseChainedContextualSubstibution {
+            Type::ReverseChainedContextualSubstitution(ReverseChainedContextualSubstitution {
                 coverage: cover(&[5]),
                 glyph_ids: vec![50],
                 ..Default::default()

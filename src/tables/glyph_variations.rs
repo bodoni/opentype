@@ -83,11 +83,11 @@ impl crate::value::Write for GlyphVariations {
     fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
         let glyph_count = match u16::try_from(self.data.len()) {
             Ok(value) => value,
-            _ => raise!("found too many glyphs in a glyph-variations table"),
+            _ => raise!("found too many glyphs in the glyph-variations table"),
         };
         let shared_tuple_count = match u16::try_from(self.shared_tuples.len()) {
             Ok(value) => value,
-            _ => raise!("found too many shared tuples in a glyph-variations table"),
+            _ => raise!("found too many shared tuples in the glyph-variations table"),
         };
         let mut offsets = Vec::with_capacity(self.data.len() + 1);
         let mut offset: u32 = 0;
@@ -133,7 +133,7 @@ impl crate::value::Write for GlyphVariations {
         }
         for tuple in self.shared_tuples.iter() {
             if tuple.coordinates.len() != self.header.axis_count as usize {
-                raise!("found a malformed tuple record in a glyph-variations table");
+                raise!("found a malformed tuple record in the glyph-variations table");
             }
             tape.give(tuple)?;
         }

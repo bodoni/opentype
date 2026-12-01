@@ -283,6 +283,26 @@ impl crate::walue::Read<'static> for Type {
     }
 }
 
+impl crate::value::Read for SingleAdjustment {
+    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
+        Ok(match tape.peek::<u16>()? {
+            1 => Self::Format1(tape.take()?),
+            2 => Self::Format2(tape.take()?),
+            value => raise!("found an unknown format of the single adjustment ({value})"),
+        })
+    }
+}
+
+impl crate::value::Read for PairAdjustment {
+    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
+        Ok(match tape.peek::<u16>()? {
+            1 => Self::Format1(tape.take()?),
+            2 => Self::Format2(tape.take()?),
+            value => raise!("found an unknown format of the pair adjustment ({value})"),
+        })
+    }
+}
+
 impl crate::value::Read for ExtensionPositioning {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         let position = tape.position()?;
@@ -301,26 +321,6 @@ impl crate::value::Read for ExtensionPositioning {
             r#type,
             offset,
             table: Box::new(table),
-        })
-    }
-}
-
-impl crate::value::Read for SingleAdjustment {
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        Ok(match tape.peek::<u16>()? {
-            1 => Self::Format1(tape.take()?),
-            2 => Self::Format2(tape.take()?),
-            value => raise!("found an unknown format of the single adjustment ({value})"),
-        })
-    }
-}
-
-impl crate::value::Read for PairAdjustment {
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        Ok(match tape.peek::<u16>()? {
-            1 => Self::Format1(tape.take()?),
-            2 => Self::Format2(tape.take()?),
-            value => raise!("found an unknown format of the pair adjustment ({value})"),
         })
     }
 }

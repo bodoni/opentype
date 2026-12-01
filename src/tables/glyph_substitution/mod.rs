@@ -299,6 +299,16 @@ impl crate::walue::Read<'static> for Type {
     }
 }
 
+impl crate::value::Read for SingleSubstitution {
+    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
+        Ok(match tape.peek::<u16>()? {
+            1 => Self::Format1(tape.take()?),
+            2 => Self::Format2(tape.take()?),
+            value => raise!("found an unknown format of the single substitution ({value})"),
+        })
+    }
+}
+
 impl crate::value::Read for ExtensionSubstitution {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         let position = tape.position()?;
@@ -317,16 +327,6 @@ impl crate::value::Read for ExtensionSubstitution {
             r#type,
             offset,
             table: Box::new(table),
-        })
-    }
-}
-
-impl crate::value::Read for SingleSubstitution {
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        Ok(match tape.peek::<u16>()? {
-            1 => Self::Format1(tape.take()?),
-            2 => Self::Format2(tape.take()?),
-            value => raise!("found an unknown format of the single substitution ({value})"),
         })
     }
 }

@@ -28,5 +28,5 @@ ignore-invalid-checksums = []
 
 [dependencies]
 postscript = "0.21"
-truetype = "0.49.2"
+truetype = "0.49.3"
 typeface = "0.6.1"

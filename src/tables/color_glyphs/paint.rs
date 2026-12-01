@@ -1,7 +1,6 @@
 //! The paints.
 
-use truetype::{GlyphID, q16};
-use typeface::u24;
+use truetype::{GlyphID, q16, u24};
 
 use crate::Result;
 use crate::tables::color_glyphs::element::{Affine, ColorLine, CompositeMode};

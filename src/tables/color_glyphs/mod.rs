@@ -8,8 +8,7 @@ mod element;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use truetype::GlyphID;
-use typeface::u24;
+use truetype::{GlyphID, u24};
 
 use crate::Result;
 use crate::variations::index::Map;
@@ -412,7 +411,7 @@ impl crate::value::Read for ClipBox {
 mod tests {
     use std::io::Cursor;
 
-    use typeface::u24;
+    use truetype::u24;
 
     use super::{
         ColorGlyphs, CompositeMode, Glyph, GlyphPaint, GlyphPaints, Header, Header1, Layer,

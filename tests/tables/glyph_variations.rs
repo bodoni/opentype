@@ -1,6 +1,3 @@
-#[macro_use]
-mod support;
-
 use std::io::Cursor;
 
 use opentype::tables::glyph_variations::GlyphVariations;

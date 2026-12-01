@@ -1,6 +1,3 @@
-#[macro_use]
-mod support;
-
 use opentype::layout::Class;
 use opentype::tables::glyph_definition::{GlyphDefinition, Header};
 use opentype::value::Read;

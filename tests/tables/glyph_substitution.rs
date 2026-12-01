@@ -1,6 +1,3 @@
-#[macro_use]
-mod support;
-
 mod londrina_solid {
     use opentype::tables::glyph_substitution::GlyphSubstitution;
     use opentype::value::Read;

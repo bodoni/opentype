@@ -1,6 +1,3 @@
-#[macro_use]
-mod support;
-
 mod noto_color_emoji {
     use opentype::tables::color_palettes::{ColorPalettes, Header};
     use opentype::value::Read;

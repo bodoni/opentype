@@ -1,6 +1,3 @@
-#[macro_use]
-mod support;
-
 use opentype::tables::font_variations::FontVariations;
 use opentype::value::Read;
 use truetype::Tag;

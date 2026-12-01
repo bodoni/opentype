@@ -1,6 +1,3 @@
-#[macro_use]
-mod support;
-
 mod adobe_vf_prototype {
     use opentype::tables::glyph_positioning::GlyphPositioning;
     use opentype::value::Read;

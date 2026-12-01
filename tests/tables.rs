@@ -1,0 +1,11 @@
+#[macro_use]
+mod support;
+
+mod tables {
+    mod color_palettes;
+    mod font_variations;
+    mod glyph_definition;
+    mod glyph_positioning;
+    mod glyph_substitution;
+    mod glyph_variations;
+}

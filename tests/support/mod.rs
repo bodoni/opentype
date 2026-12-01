@@ -24,6 +24,7 @@ pub enum Fixture {
     AdobeVFPrototypeCFF,
     AdobeVFPrototypeTTF,
     CrimsonText,
+    Gingham,
     KalniaGlaze,
     KaushanScript,
     LondrinaSolid,
@@ -38,6 +39,7 @@ impl Fixture {
             Fixture::AdobeVFPrototypeCFF => "AdobeVFPrototype.otf",
             Fixture::AdobeVFPrototypeTTF => "AdobeVFPrototype.ttf",
             Fixture::CrimsonText => "CrimsonText-Regular.ttf",
+            Fixture::Gingham => "Gingham.ttf",
             Fixture::KalniaGlaze => "KalniaGlaze[wdth,wght].ttf",
             Fixture::KaushanScript => "KaushanScript-Regular.ttf",
             Fixture::LondrinaSolid => "LondrinaSolid-Regular.ttf",
@@ -56,14 +58,20 @@ impl Fixture {
             Fixture::AdobeVFPrototypeTTF => match table {
                 "GPOS" => 137912,
                 "fvar" => 41556,
+                "gvar" => 41960,
                 _ => unreachable!(),
             },
             Fixture::CrimsonText => match table {
                 "GPOS" => 94952,
                 _ => unreachable!(),
             },
+            Fixture::Gingham => match table {
+                "gvar" => 10620,
+                _ => unreachable!(),
+            },
             Fixture::KalniaGlaze => match table {
                 "CPAL" => 148600,
+                "gvar" => 170396,
                 _ => unreachable!(),
             },
             Fixture::KaushanScript => match table {

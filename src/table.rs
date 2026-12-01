@@ -7,6 +7,7 @@ use truetype::{self, Tag};
 
 use crate::tables::{
     ColorPalettes, FontVariations, GlyphDefinition, GlyphPositioning, GlyphSubstitution,
+    GlyphVariations,
 };
 
 /// A type representing a font table.
@@ -36,6 +37,7 @@ implement! {
     b"cmap" => CharacterMapping,
     b"fvar" => FontVariations,
     b"glyf" => GlyphData,
+    b"gvar" => GlyphVariations,
     b"head" => FontHeader,
     b"hhea" => HorizontalHeader,
     b"hmtx" => HorizontalMetrics,

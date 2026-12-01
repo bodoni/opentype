@@ -253,13 +253,15 @@ table! {
     }
 }
 
-table! {
-    /// An extension positioning.
-    pub ExtensionPositioning { // ExtensionPosFormat1
-        format (u16) = { 1 }, // posFormat
-        r#type (u16), // extensionLookupType
-        offset (u32), // extensionOffset
-    }
+/// An extension positioning.
+#[derive(Clone, Debug)]
+#[rustfmt::skip]
+pub struct ExtensionPositioning { // ExtensionPosFormat1
+    pub format: u16, // posFormat
+    pub r#type: u16, // extensionLookupType
+    pub offset: u32, // extensionOffset
+
+    pub table: Box<Type>,
 }
 
 impl crate::walue::Read<'static> for Type {
@@ -281,6 +283,28 @@ impl crate::walue::Read<'static> for Type {
     }
 }
 
+impl crate::value::Read for ExtensionPositioning {
+    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
+        let position = tape.position()?;
+        let format = tape.take()?;
+        if format != 1 {
+            raise!("found an unknown format of the extension positioning ({format})");
+        }
+        let r#type = tape.take()?;
+        if r#type == 9 {
+            raise!("found a malformed extension positioning");
+        }
+        let offset = tape.take()?;
+        let table = jump_take_given!(@unwrap tape, position, offset, r#type);
+        Ok(Self {
+            format,
+            r#type,
+            offset,
+            table: Box::new(table),
+        })
+    }
+}
+
 impl crate::value::Read for SingleAdjustment {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<u16>()? {
@@ -298,5 +322,56 @@ impl crate::value::Read for PairAdjustment {
             2 => Self::Format2(tape.take()?),
             value => raise!("found an unknown format of the pair adjustment ({value})"),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Cursor;
+
+    use super::{SingleAdjustment, Type};
+    use crate::layout::Coverage;
+    use crate::walue::Read;
+
+    macro_rules! ok(($result:expr) => ($result.unwrap()));
+
+    #[test]
+    fn extension_positioning() {
+        #[rustfmt::skip]
+        let data: &[u8] = &[
+            0xff, 0xff, // padding
+            0, 1, 0, 1, 0, 0, 0, 10, // ExtensionPosFormat1
+            0xff, 0xff, // padding
+            0, 1, 0, 8, 0, 4, 0, 5, // SinglePosFormat1
+            0, 1, 0, 2, 0, 10, 0, 11, // CoverageFormat1
+        ];
+        let mut tape = Cursor::new(data);
+        tape.set_position(2);
+        let table = match ok!(Type::read(&mut tape, 9)) {
+            Type::ExtensionPositioning(table) => table,
+            _ => unreachable!(),
+        };
+        assert_eq!(table.format, 1);
+        assert_eq!(table.r#type, 1);
+        assert_eq!(table.offset, 10);
+        match &*table.table {
+            Type::SingleAdjustment(SingleAdjustment::Format1(table)) => {
+                assert_eq!(table.value.x_advance, Some(5));
+                match &table.coverage {
+                    Coverage::Format1(coverage) => assert_eq!(coverage.glyph_ids, [10, 11]),
+                    _ => unreachable!(),
+                }
+            }
+            _ => unreachable!(),
+        }
+
+        #[rustfmt::skip]
+        let data: &[u8] = &[
+            0, 1, 0, 9, 0, 0, 0, 8, // ExtensionPosFormat1
+            0, 1, 0, 1, 0, 0, 0, 8, // ExtensionPosFormat1
+            0, 1, 0, 8, 0, 4, 0, 5, // SinglePosFormat1
+            0, 1, 0, 2, 0, 10, 0, 11, // CoverageFormat1
+        ];
+        assert!(Type::read(&mut Cursor::new(data), 9).is_err());
     }
 }

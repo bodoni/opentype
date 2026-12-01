@@ -16,6 +16,28 @@ mod source_serif {
     use opentype::value::Read;
 
     #[test]
+    fn closure() {
+        use std::collections::BTreeSet;
+
+        let table: GlyphSubstitution = ok!(Read::read(&mut setup!(SourceSerifPro, "GSUB")));
+
+        let glyph_ids = (0..547).collect::<BTreeSet<_>>();
+        assert_eq!(table.closure(&glyph_ids), glyph_ids);
+
+        let glyph_ids = (0..100).collect::<BTreeSet<_>>();
+        let mut other = glyph_ids.clone();
+        other.extend([163, 211, 212, 213, 432]);
+        other.extend(389..=414);
+        assert_eq!(table.closure(&glyph_ids), other);
+
+        let glyph_ids = (0..547).step_by(7).collect::<BTreeSet<_>>();
+        let other = table.closure(&glyph_ids);
+        assert_eq!(other.len(), 118);
+        assert!(other.is_superset(&glyph_ids));
+        assert_eq!(table.closure(&other), other);
+    }
+
+    #[test]
     fn features() {
         let GlyphSubstitution { features, .. } =
             ok!(Read::read(&mut setup!(SourceSerifPro, "GSUB")));

@@ -7,7 +7,7 @@ use crate::Result;
 /// A color-palette table.
 pub struct ColorPalettes {
     pub header: Header,
-    pub colors: Vec<Color>,
+    pub colors: Vec<Color>, // colorRecords
 }
 
 /// The header of a color-palette table.

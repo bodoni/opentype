@@ -53,7 +53,7 @@ mod kalnia_glaze {
             if let Paint::LinearGradient(value) = paint {
                 assert_eq!(
                     value.color_line.stops.len(),
-                    value.color_line.stop_count as usize
+                    value.color_line.stop_count as usize,
                 );
                 stop_count += value.color_line.stops.len();
                 let mut stops = value.color_line.stops.iter();

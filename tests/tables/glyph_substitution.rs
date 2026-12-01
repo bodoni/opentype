@@ -108,7 +108,7 @@ mod source_serif {
             .collect::<Vec<_>>();
         assert_eq!(
             types,
-            &[1, 3, 1, 1, 1, 1, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 1]
+            &[1, 3, 1, 1, 1, 1, 1, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 1],
         );
         let record = &lookups.records[0];
         assert_eq!(record.tables.len(), 1);

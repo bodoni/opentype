@@ -2,16 +2,18 @@
 //!
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/fvar
 
-use truetype::tables::names::NameID;
-use truetype::{Result, Tag, q32};
+pub mod axis;
+pub mod instance;
+
+use truetype::Result;
 
 table! {
     @define
     /// A font-variations table.
     pub Table {
-        header           (Header             ),
-        axis_records     (Vec<AxisRecord>    ),
-        instance_records (Vec<InstanceRecord>),
+        header           (Header               ),
+        axis_records     (Vec<axis::Record>    ),
+        instance_records (Vec<instance::Record>),
     }
 }
 
@@ -27,45 +29,6 @@ table! {
         axis_size      (u16), // axisSize
         instance_count (u16), // instanceCount
         instance_size  (u16), // instanceSize
-    }
-}
-
-table! {
-    /// An axis record of a font-variations table.
-    #[derive(Copy)]
-    pub AxisRecord { // VariationAxisRecord
-        tag           (Tag      ), // tag
-        min_value     (q32      ), // minValue
-        default_value (q32      ), // defaultValue
-        max_value     (q32      ), // maxValue
-        flags         (AxisFlags), // flags
-        name_id       (NameID   ), // axisNameID
-    }
-}
-
-table! {
-    @define
-    /// An instance record of a font-variations table.
-    pub InstanceRecord { // InstanceRecord
-        subfamily_name_id  (NameID       ), // subfamilyNameID
-        flags              (InstanceFlags), // flags
-        coordinates        (Vec<q32>     ), // coordinates
-        postscript_name_id (NameID       ), // postScriptNameID
-    }
-}
-
-flags! {
-    /// Axis flags.
-    pub AxisFlags(u16) {
-        0b0000_0000_0000_0001 => is_hidden,
-        0b1111_1111_1111_1110 => is_invalid,
-    }
-}
-
-flags! {
-    /// Instance flags.
-    pub InstanceFlags(u16) {
-        0b1111_1111_1111_1111 => is_invalid,
     }
 }
 
@@ -91,19 +54,6 @@ impl crate::value::Read for Table {
             header,
             axis_records,
             instance_records,
-        })
-    }
-}
-
-impl crate::walue::Read<'static> for InstanceRecord {
-    type Parameter = u16;
-
-    fn read<T: crate::tape::Read>(tape: &mut T, axis_count: Self::Parameter) -> Result<Self> {
-        Ok(Self {
-            subfamily_name_id: tape.take()?,
-            flags: tape.take()?,
-            coordinates: tape.take_given(axis_count as usize)?,
-            postscript_name_id: tape.take()?,
         })
     }
 }

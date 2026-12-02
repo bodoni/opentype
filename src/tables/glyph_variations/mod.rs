@@ -2,15 +2,17 @@
 //!
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/gvar
 
-use truetype::{Result, q16};
+pub mod tuple;
+
+use truetype::Result;
 
 table! {
     @define
     /// A glyph-variations table.
     pub Table {
-        header        (Header      ),
-        shared_tuples (Vec<Tuple>  ), // sharedTuples
-        data          (Vec<Vec<u8>>), // glyphVariationData
+        header        (Header            ),
+        shared_tuples (Vec<tuple::Record>), // sharedTuples
+        data          (Vec<Vec<u8>>      ), // glyphVariationData
     }
 }
 
@@ -27,14 +29,6 @@ table! {
         glyph_count          (u16), // glyphCount
         flags                (Flags), // flags
         data_offset          (u32), // glyphVariationDataArrayOffset
-    }
-}
-
-table! {
-    @define
-    /// A tuple record of a glyph-variations table.
-    pub Tuple { // Tuple
-        coordinates (Vec<q16>), // coordinates
     }
 }
 
@@ -141,22 +135,5 @@ impl crate::value::Write for Table {
             tape.give_bytes(data)?;
         }
         Ok(())
-    }
-}
-
-impl crate::walue::Read<'static> for Tuple {
-    type Parameter = u16;
-
-    fn read<T: crate::tape::Read>(tape: &mut T, axis_count: Self::Parameter) -> Result<Self> {
-        Ok(Self {
-            coordinates: tape.take_given(axis_count as usize)?,
-        })
-    }
-}
-
-impl crate::value::Write for Tuple {
-    #[inline]
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        tape.give(&*self.coordinates)
     }
 }

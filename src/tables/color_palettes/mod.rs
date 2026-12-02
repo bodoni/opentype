@@ -2,12 +2,14 @@
 //!
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/cpal
 
+pub mod color;
+
 use crate::Result;
 
 /// A color-palette table.
 pub struct Table {
     pub header: Header,
-    pub colors: Vec<Color>, // colorRecords
+    pub colors: Vec<color::Record>, // colorRecords
 }
 
 /// The header of a color-palette table.
@@ -49,22 +51,11 @@ table! {
     }
 }
 
-table! {
-    /// A color.
-    #[derive(Copy)]
-    pub Color { // ColorRecord
-        blue  (u8), // blue
-        green (u8), // green
-        red   (u8), // red
-        alpha (u8), // alpha
-    }
-}
-
 impl Table {
     /// Iterate over the entries.
     ///
     /// Each item represents a palette given as an iterator over the corresponding colors.
-    pub fn iter(&self) -> impl Iterator<Item = impl Iterator<Item = &Color>> {
+    pub fn iter(&self) -> impl Iterator<Item = impl Iterator<Item = &color::Record>> {
         let (entry_count, color_count, color_indices) = match self.header {
             Header::Version0(ref header) => (
                 header.entry_count,

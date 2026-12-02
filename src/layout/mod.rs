@@ -15,10 +15,10 @@ mod directory;
 
 pub use class::Class;
 pub use context::{ChainedContext, Context};
-pub use correction::Correction;
+pub use correction::Record as Correction;
 pub use coverage::Coverage;
 pub use directory::Directory;
-pub use feature::{Feature, Features};
+pub use feature::{Feature, Records as Features};
 pub use language::Language;
-pub use lookup::Lookups;
-pub use script::{Script, Scripts};
+pub use lookup::Records as Lookups;
+pub use script::{Records as Scripts, Script};

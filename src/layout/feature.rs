@@ -5,7 +5,7 @@ use truetype::Tag;
 table! {
     @position
     /// A feature list.
-    pub Features { // FeatureList
+    pub Records { // FeatureList
         count (u16), // featureCount
 
         headers (Vec<Header>) |this, tape, _| { // featureRecords
@@ -59,7 +59,7 @@ table! {
     }
 }
 
-impl Features {
+impl Records {
     /// Return the record of a feature if present.
     pub fn get<T: Into<Tag>>(&self, tag: T) -> Option<&Record> {
         let tag = tag.into();

@@ -7,7 +7,7 @@ use crate::layout::language;
 table! {
     @position
     /// A script list.
-    pub Scripts { // ScriptList
+    pub Records { // ScriptList
         count (u16), // scriptCount
 
         headers (Vec<Header>) |this, tape, _| { // scriptRecords
@@ -50,7 +50,7 @@ table! {
     }
 }
 
-impl Scripts {
+impl Records {
     /// Return the record of a script if present.
     pub fn get<T: Into<Tag>>(&self, tag: T) -> Option<&Record> {
         let tag = tag.into();

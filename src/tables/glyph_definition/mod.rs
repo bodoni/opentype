@@ -63,7 +63,7 @@ table! {
             )
         },
 
-        marks (Option<mark::Sets>) |this, tape, position| {
+        marks (Option<mark::Records>) |this, tape, position| {
             jump_take_maybe!(
                 tape,
                 position,

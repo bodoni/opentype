@@ -9,6 +9,7 @@ pub mod base;
 pub mod ligature;
 pub mod mark;
 pub mod pair;
+pub mod positioning;
 pub mod value;
 
 use crate::Result;
@@ -28,18 +29,7 @@ pub enum Type {
     MarkToMarkAttachment(attachment::MarkToMark),
     ContextualPositioning(Context),
     ChainedContextualPositioning(ChainedContext),
-    ExtensionPositioning(ExtensionPositioning),
-}
-
-/// An extension positioning.
-#[derive(Clone, Debug)]
-#[rustfmt::skip]
-pub struct ExtensionPositioning { // ExtensionPosFormat1
-    pub format: u16, // posFormat
-    pub r#type: u16, // extensionLookupType
-    pub offset: u32, // extensionOffset
-
-    pub table: Box<Type>,
+    ExtensionPositioning(positioning::Extension),
 }
 
 impl crate::walue::Read<'static> for Type {
@@ -57,28 +47,6 @@ impl crate::walue::Read<'static> for Type {
             8 => Self::ChainedContextualPositioning(tape.take()?),
             9 => Self::ExtensionPositioning(tape.take()?),
             value => raise!("found an unknown type of glyph positioning ({value})"),
-        })
-    }
-}
-
-impl crate::value::Read for ExtensionPositioning {
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        let position = tape.position()?;
-        let format = tape.take()?;
-        if format != 1 {
-            raise!("found an unknown format of the extension positioning ({format})");
-        }
-        let r#type = tape.take()?;
-        if r#type == 9 {
-            raise!("found a malformed extension positioning");
-        }
-        let offset = tape.take()?;
-        let table = jump_take_given!(@unwrap tape, position, offset, r#type);
-        Ok(Self {
-            format,
-            r#type,
-            offset,
-            table: Box::new(table),
         })
     }
 }

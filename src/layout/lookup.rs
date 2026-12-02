@@ -5,7 +5,7 @@ use crate::Result;
 /// A lookup list.
 #[derive(Clone, Debug)]
 #[rustfmt::skip]
-pub struct Lookups<T> { // LookupList
+pub struct Records<T> { // LookupList
     pub count: u16, // lookupCount
     pub offsets: Vec<u16>, // lookupOffsets
 
@@ -37,7 +37,7 @@ flags! {
     }
 }
 
-impl<T> Default for Lookups<T> {
+impl<T> Default for Records<T> {
     #[inline]
     fn default() -> Self {
         Self {
@@ -48,7 +48,7 @@ impl<T> Default for Lookups<T> {
     }
 }
 
-impl<U> crate::value::Read for Lookups<U>
+impl<U> crate::value::Read for Records<U>
 where
     U: crate::walue::Read<'static, Parameter = u16>,
 {
@@ -57,7 +57,7 @@ where
         let count = tape.take::<u16>()?;
         let offsets: Vec<u16> = tape.take_given(count as usize)?;
         let records = jump_take!(@unwrap tape, position, count, offsets);
-        Ok(Lookups {
+        Ok(Records {
             count,
             offsets,
             records,

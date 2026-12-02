@@ -4,7 +4,7 @@ use truetype::GlyphID;
 
 use crate::Result;
 use crate::layout::Coverage;
-use crate::tables::glyph_substitution::{alternate, ligature, sequence};
+use crate::tables::glyph_substitution::{Type, alternate, ligature, sequence};
 
 /// A single substitution.
 #[derive(Clone, Debug)]
@@ -63,7 +63,7 @@ table! {
             jump_take!(tape, position, this.coverage_offset)
         },
 
-        records (Vec<sequence::Sequence>) |this, tape, position| {
+        records (Vec<sequence::Record>) |this, tape, position| {
             jump_take!(tape, position, this.record_count, this.record_offsets)
         },
     }
@@ -85,7 +85,7 @@ table! {
             jump_take!(tape, position, this.coverage_offset)
         },
 
-        records (Vec<alternate::Set>) |this, tape, position| {
+        records (Vec<alternate::Record>) |this, tape, position| {
             jump_take!(tape, position, this.record_count, this.record_offsets)
         },
     }
@@ -111,6 +111,17 @@ table! {
             jump_take!(tape, position, this.record_count, this.record_offsets)
         },
     }
+}
+
+/// An extension substitution.
+#[derive(Clone, Debug)]
+#[rustfmt::skip]
+pub struct Extension { // ExtensionSubstFormat1
+    pub format: u16, // SubstFormat
+    pub r#type: u16, // ExtensionLookupType
+    pub offset: u32, // ExtensionOffset
+
+    pub table: Box<Type>,
 }
 
 table! {
@@ -157,6 +168,28 @@ impl crate::value::Read for Single {
             1 => Self::Format1(tape.take()?),
             2 => Self::Format2(tape.take()?),
             value => raise!("found an unknown format of the single substitution ({value})"),
+        })
+    }
+}
+
+impl crate::value::Read for Extension {
+    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
+        let position = tape.position()?;
+        let format = tape.take()?;
+        if format != 1 {
+            raise!("found an unknown format of the extension substitution ({format})");
+        }
+        let r#type = tape.take()?;
+        if r#type == 7 {
+            raise!("found a malformed extension substitution");
+        }
+        let offset = tape.take()?;
+        let table = jump_take_given!(@unwrap tape, position, offset, r#type);
+        Ok(Self {
+            format,
+            r#type,
+            offset,
+            table: Box::new(table),
         })
     }
 }

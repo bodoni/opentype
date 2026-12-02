@@ -26,19 +26,8 @@ pub enum Type {
     LigatureSubstitution(substitution::Ligature),
     ContextualSubstitution(Context),
     ChainedContextualSubstitution(ChainedContext),
-    ExtensionSubstitution(ExtensionSubstitution),
+    ExtensionSubstitution(substitution::Extension),
     ReverseChainedContextualSubstitution(substitution::ReverseChainedContextual),
-}
-
-/// An extension substitution.
-#[derive(Clone, Debug)]
-#[rustfmt::skip]
-pub struct ExtensionSubstitution { // ExtensionSubstFormat1
-    pub format: u16, // SubstFormat
-    pub r#type: u16, // ExtensionLookupType
-    pub offset: u32, // ExtensionOffset
-
-    pub table: Box<Type>,
 }
 
 impl Directory<Type> {
@@ -155,36 +144,14 @@ impl crate::walue::Read<'static> for Type {
     }
 }
 
-impl crate::value::Read for ExtensionSubstitution {
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        let position = tape.position()?;
-        let format = tape.take()?;
-        if format != 1 {
-            raise!("found an unknown format of the extension substitution ({format})");
-        }
-        let r#type = tape.take()?;
-        if r#type == 7 {
-            raise!("found a malformed extension substitution");
-        }
-        let offset = tape.take()?;
-        let table = jump_take_given!(@unwrap tape, position, offset, r#type);
-        Ok(Self {
-            format,
-            r#type,
-            offset,
-            table: Box::new(table),
-        })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::io::Cursor;
 
-    use super::{ExtensionSubstitution, Table, Type, alternate, ligature, sequence, substitution};
+    use super::{Table, Type, alternate, ligature, sequence, substitution};
     use crate::layout::Coverage;
     use crate::layout::coverage::Coverage1;
-    use crate::layout::lookup::{Lookups, Record};
+    use crate::layout::lookup::{Record, Records};
     use crate::walue::Read;
 
     macro_rules! ok(($result:expr) => ($result.unwrap()));
@@ -198,7 +165,7 @@ mod tests {
                 glyph_ids: vec![50],
                 ..Default::default()
             }),
-            Type::ExtensionSubstitution(ExtensionSubstitution {
+            Type::ExtensionSubstitution(substitution::Extension {
                 format: 1,
                 r#type: 1,
                 offset: 0,
@@ -231,7 +198,7 @@ mod tests {
             }),
             Type::AlternateSubstitution(substitution::Alternate {
                 coverage: cover(&[3]),
-                records: vec![alternate::Set {
+                records: vec![alternate::Record {
                     glyph_ids: vec![30, 31],
                     ..Default::default()
                 }],
@@ -239,7 +206,7 @@ mod tests {
             }),
             Type::MultipleSubstitution(substitution::Multiple {
                 coverage: cover(&[20]),
-                records: vec![sequence::Sequence {
+                records: vec![sequence::Record {
                     glyph_ids: vec![21, 22],
                     ..Default::default()
                 }],
@@ -265,7 +232,7 @@ mod tests {
             variation_offset: 0,
             scripts: Default::default(),
             features: Default::default(),
-            lookups: Lookups {
+            lookups: Records {
                 count: tables.len() as u16,
                 offsets: vec![],
                 records: tables

@@ -5,7 +5,7 @@ use crate::layout::Coverage;
 table! {
     @position
     /// Sets of marks.
-    pub Sets { // MarkGlyphSets
+    pub Records { // MarkGlyphSets
         format (u16) = { 1 }, // format
         count  (u16), // markGlyphSetCount
 

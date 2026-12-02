@@ -4,7 +4,7 @@ use crate::Result;
 
 /// A correction.
 #[derive(Clone, Debug)]
-pub enum Correction {
+pub enum Record {
     /// A device correction.
     Device(Device),
     /// A variation correction.
@@ -31,20 +31,20 @@ table! {
     }
 }
 
-impl crate::value::Read for Correction {
+impl crate::value::Read for Record {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<(u32, u16)>()?.1 {
-            1..=3 => Correction::Device(tape.take()?),
-            0x8000 => Correction::Variation(tape.take()?),
+            1..=3 => Record::Device(tape.take()?),
+            0x8000 => Record::Variation(tape.take()?),
             value => raise!("found an unknown format of the adjustment correction ({value})"),
         })
     }
 }
 
-impl Default for Correction {
+impl Default for Record {
     #[inline]
     fn default() -> Self {
-        Correction::Device(Device::default())
+        Record::Device(Device::default())
     }
 }
 

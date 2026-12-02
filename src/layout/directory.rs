@@ -4,13 +4,12 @@ use crate::layout::{feature, lookup, script};
 
 /// A layout directory.
 #[derive(Clone, Debug)]
-#[rustfmt::skip]
 pub struct Table<T> {
-    pub major_version: u16, // majorVersion
-    pub minor_version: u16, // minorVersion
-    pub script_offset: u16, // scriptListOffset
-    pub feature_offset: u16, // featureListOffset
-    pub lookup_offset: u16, // lookupListOffset
+    pub major_version: u16,    // majorVersion
+    pub minor_version: u16,    // minorVersion
+    pub script_offset: u16,    // scriptListOffset
+    pub feature_offset: u16,   // featureListOffset
+    pub lookup_offset: u16,    // lookupListOffset
     pub variation_offset: u32, // featureVariationsOffset
 
     pub scripts: script::Records,

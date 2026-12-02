@@ -32,16 +32,15 @@ use crate::variations::item::Store;
 /// the layer paints. The offset of a paint nested in another paint is the sum of the offset of the
 /// latter and the offset it gives.
 #[derive(Clone, Debug)]
-#[rustfmt::skip]
 pub struct Table {
     pub header: Header,
-    pub glyphs: Vec<glyph::Record>, // baseGlyphRecords
-    pub layers: Vec<layer::Record>, // layerRecords
+    pub glyphs: Vec<glyph::Record>,                 // baseGlyphRecords
+    pub layers: Vec<layer::Record>,                 // layerRecords
     pub glyph_paints: Option<glyph_paint::Records>, // BaseGlyphList
     pub layer_paints: Option<layer_paint::Records>, // LayerList
-    pub clips: Option<clip::Records>, // ClipList
-    pub map: Option<Map>, // DeltaSetIndexMap
-    pub variations: Option<Store>, // ItemVariationStore
+    pub clips: Option<clip::Records>,               // ClipList
+    pub map: Option<Map>,                           // DeltaSetIndexMap
+    pub variations: Option<Store>,                  // ItemVariationStore
 
     pub paints: BTreeMap<u32, paint::Record>,
 }

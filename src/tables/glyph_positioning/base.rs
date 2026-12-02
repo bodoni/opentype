@@ -1,7 +1,7 @@
 //! The bases.
 
 use crate::Result;
-use crate::tables::glyph_positioning::anchor::Anchor;
+use crate::tables::glyph_positioning::anchor;
 
 table! {
     @define
@@ -9,7 +9,7 @@ table! {
     pub Record { // BaseRecord
         anchor_offsets (Vec<u16>), // baseAnchorOffsets
 
-        anchors (Vec<Option<Anchor>>),
+        anchors (Vec<Option<anchor::Record>>),
     }
 }
 

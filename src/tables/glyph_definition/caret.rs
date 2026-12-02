@@ -5,7 +5,7 @@ use crate::layout::Correction;
 
 /// A ligature caret.
 #[derive(Clone, Debug)]
-pub enum Caret {
+pub enum Record {
     /// Format 1.
     Format1(Format1),
     /// Format 2.
@@ -46,7 +46,7 @@ table! {
     }
 }
 
-impl crate::value::Read for Caret {
+impl crate::value::Read for Record {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<u32>()? {
             1 => Self::Format1(tape.take()?),

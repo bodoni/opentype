@@ -1,7 +1,7 @@
 //! The ligatures.
 
 use crate::layout::Coverage;
-use crate::tables::glyph_definition::caret::Caret;
+use crate::tables::glyph_definition::caret;
 
 table! {
     @position
@@ -13,7 +13,7 @@ table! {
             tape.take_given(this.caret_count as usize)
         },
 
-        carets (Vec<Caret>) |this, tape, position| {
+        carets (Vec<caret::Record>) |this, tape, position| {
             jump_take!(tape, position, this.caret_count, this.caret_offsets)
         },
     }

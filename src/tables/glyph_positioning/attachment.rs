@@ -2,7 +2,7 @@
 
 use crate::Result;
 use crate::layout::Coverage;
-use crate::tables::glyph_positioning::anchor::Anchor;
+use crate::tables::glyph_positioning::anchor;
 use crate::tables::glyph_positioning::{base, ligature, mark};
 
 table! {
@@ -32,8 +32,8 @@ table! {
         start_anchor_offset (u16), // entryAnchorOffset
         end_anchor_offset   (u16), // exitAnchorOffset
 
-        start_anchor (Option<Anchor>),
-        end_anchor   (Option<Anchor>),
+        start_anchor (Option<anchor::Record>),
+        end_anchor   (Option<anchor::Record>),
     }
 }
 

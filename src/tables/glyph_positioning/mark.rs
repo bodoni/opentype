@@ -1,7 +1,7 @@
 //! The marks.
 
 use crate::Result;
-use crate::tables::glyph_positioning::anchor::Anchor;
+use crate::tables::glyph_positioning::anchor;
 
 table! {
     @define
@@ -10,7 +10,7 @@ table! {
         class_id      (u16), // markClass
         anchor_offset (u16), // markAnchorOffset
 
-        anchor (Anchor),
+        anchor (anchor::Record),
     }
 }
 
@@ -32,7 +32,7 @@ table! {
     pub Record2 { // Mark2Record
         anchor_offsets (Vec<u16>), // mark2AnchorOffsets
 
-        anchors (Vec<Option<Anchor>>),
+        anchors (Vec<Option<anchor::Record>>),
     }
 }
 

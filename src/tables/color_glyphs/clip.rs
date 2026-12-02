@@ -3,7 +3,7 @@
 use truetype::{GlyphID, u24};
 
 use crate::Result;
-use crate::tables::color_glyphs::clip_box::ClipBox;
+use crate::tables::color_glyphs::clip_box;
 
 table! {
     @define
@@ -14,7 +14,7 @@ table! {
         end_glyph_id    (GlyphID), // endGlyphID
         clip_box_offset (u24    ), // clipBoxOffset
 
-        clip_box (ClipBox),
+        clip_box (clip_box::Record),
     }
 }
 

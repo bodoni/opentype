@@ -4,7 +4,7 @@ use crate::Result;
 
 /// A clip box.
 #[derive(Clone, Copy, Debug)]
-pub enum ClipBox {
+pub enum Record {
     /// Format 1.
     Format1(Format1),
     /// Format 2.
@@ -36,14 +36,14 @@ table! {
     }
 }
 
-impl Default for ClipBox {
+impl Default for Record {
     #[inline]
     fn default() -> Self {
-        ClipBox::Format1(Format1::default())
+        Record::Format1(Format1::default())
     }
 }
 
-impl crate::value::Read for ClipBox {
+impl crate::value::Read for Record {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<u8>()? {
             1 => Self::Format1(tape.take()?),

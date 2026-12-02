@@ -5,7 +5,7 @@ use crate::layout::Correction;
 
 /// An anchor.
 #[derive(Clone, Debug)]
-pub enum Anchor {
+pub enum Record {
     /// Format 1.
     Format1(Format1),
     /// Format 2.
@@ -55,19 +55,19 @@ table! {
     }
 }
 
-impl Default for Anchor {
+impl Default for Record {
     #[inline]
     fn default() -> Self {
-        Anchor::Format1(Format1::default())
+        Record::Format1(Format1::default())
     }
 }
 
-impl crate::value::Read for Anchor {
+impl crate::value::Read for Record {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<u16>()? {
-            1 => Anchor::Format1(tape.take()?),
-            2 => Anchor::Format2(tape.take()?),
-            3 => Anchor::Format3(tape.take()?),
+            1 => Record::Format1(tape.take()?),
+            2 => Record::Format2(tape.take()?),
+            3 => Record::Format3(tape.take()?),
             value => raise!("found an unknown format of the anchor table ({value})"),
         })
     }

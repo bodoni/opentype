@@ -77,7 +77,7 @@ mod noto_color_emoji {
     use std::collections::BTreeSet;
 
     use opentype::tables::color_glyphs::Table as ColorGlyphs;
-    use opentype::tables::color_glyphs::clip_box::ClipBox;
+    use opentype::tables::color_glyphs::clip_box;
     use opentype::tables::color_glyphs::paint::Paint;
     use opentype::value::Read;
 
@@ -108,7 +108,7 @@ mod noto_color_emoji {
         let clip = &clips.records[0];
         assert_eq!((clip.start_glyph_id, clip.end_glyph_id), (2, 3));
         let clip_box = match clip.clip_box {
-            ClipBox::Format1(ref value) => value,
+            clip_box::Record::Format1(ref value) => value,
             _ => unreachable!(),
         };
         assert_eq!(

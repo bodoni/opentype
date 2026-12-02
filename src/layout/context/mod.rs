@@ -1,0 +1,226 @@
+//! The lookup context.
+
+pub mod action;
+pub mod rule;
+
+use crate::Result;
+use crate::layout::{Class, Coverage};
+
+/// A contextual lookup.
+#[derive(Clone, Debug)]
+pub enum Record {
+    /// Format 1.
+    Format1(Format1),
+    /// Format 2.
+    Format2(Format2),
+    /// Format 3.
+    Format3(Format3),
+}
+
+table! {
+    @position
+    /// A contextual lookup in format 1.
+    pub Format1 { // SequenceContextFormat1
+        format          (u16), // format
+        coverage_offset (u16), // coverageOffset
+        rule_count      (u16), // seqRuleSetCount
+
+        rule_offsets (Vec<u16>) |this, tape, _| { // seqRuleSetOffsets
+            tape.take_given(this.rule_count as usize)
+        },
+
+        coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.coverage_offset)
+        },
+
+        rules (Vec<rule::Records>) |this, tape, position| {
+            jump_take!(tape, position, this.rule_count, this.rule_offsets)
+        },
+    }
+}
+
+table! {
+    @position
+    /// A contextual lookup in format 2.
+    pub Format2 { // SequenceContextFormat2
+        format          (u16), // format
+        coverage_offset (u16), // coverageOffset
+        class_offset    (u16), // classDefOffset
+        rule_count      (u16), // classSeqRuleSetCount
+
+        rule_offsets (Vec<u16>) |this, tape, _| { // classSeqRuleSetOffsets
+            tape.take_given(this.rule_count as usize)
+        },
+
+        coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.coverage_offset)
+        },
+
+        class (Class) |this, tape, position| {
+            jump_take!(tape, position, this.class_offset)
+        },
+
+        rules (Vec<Option<rule::ClassRecords>>) |this, tape, position| {
+            jump_take_maybe!(tape, position, this.rule_count, this.rule_offsets)
+        },
+    }
+}
+
+table! {
+    @position
+    /// A contextual lookup in format 3.
+    pub Format3 { // SequenceContextFormat3
+        format       (u16), // format
+        glyph_count  (u16), // glyphCount
+        action_count (u16), // seqLookupCount
+
+        coverage_offsets (Vec<u16>) |this, tape, _| { // coverageOffsets
+            tape.take_given(this.glyph_count as usize)
+        },
+
+        actions (Vec<action::Record>) |this, tape, _| { // seqLookupRecords
+            tape.take_given(this.action_count as usize)
+        },
+
+        coverages (Vec<Coverage>) |this, tape, position| {
+            jump_take!(tape, position, this.glyph_count, this.coverage_offsets)
+        },
+    }
+}
+
+/// A chained contextual lookup.
+#[derive(Clone, Debug)]
+pub enum ChainedRecord {
+    /// Format 1.
+    Format1(ChainedFormat1),
+    /// Format 2.
+    Format2(ChainedFormat2),
+    /// Format 3.
+    Format3(ChainedFormat3),
+}
+
+table! {
+    @position
+    /// A chained contextual lookup in format 1.
+    pub ChainedFormat1 { // ChainedSequenceContextFormat1
+        format          (u16), // format
+        coverage_offset (u16), // coverageOffset
+        rule_count      (u16), // chainedSeqRuleSetCount
+
+        rule_offsets (Vec<u16>) |this, tape, _| { // chainedSeqRuleSetOffsets
+            tape.take_given(this.rule_count as usize)
+        },
+
+        coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.coverage_offset)
+        },
+
+        rules (Vec<rule::ChainedRecords>) |this, tape, position| {
+            jump_take!(tape, position, this.rule_count, this.rule_offsets)
+        },
+    }
+}
+
+table! {
+    @position
+    /// A chained contextual lookup in format 2.
+    pub ChainedFormat2 { // ChainedSequenceContextFormat2
+        format                (u16), // format
+        coverage_offset       (u16), // coverageOffset
+        backward_class_offset (u16), // backtrackClassDefOffset
+        class_offset          (u16), // inputClassDefOffset
+        forward_class_offset  (u16), // lookaheadClassDefOffset
+        rule_count            (u16), // chainedClassSeqRuleSetCount
+
+        rule_offsets (Vec<u16>) |this, tape, _| { // chainedClassSeqRuleSetOffsets
+            tape.take_given(this.rule_count as usize)
+        },
+
+        coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.coverage_offset)
+        },
+
+        backward_class (Class) |this, tape, position| {
+            jump_take!(tape, position, this.backward_class_offset)
+        },
+
+        class (Class) |this, tape, position| {
+            jump_take!(tape, position, this.class_offset)
+        },
+
+        forward_class (Class) |this, tape, position| {
+            jump_take!(tape, position, this.forward_class_offset)
+        },
+
+        rules (Vec<Option<rule::ChainedClassRecords>>) |this, tape, position| {
+            jump_take_maybe!(tape, position, this.rule_count, this.rule_offsets)
+        },
+    }
+}
+
+table! {
+    @position
+    /// A chained contextual lookup in format 3.
+    pub ChainedFormat3 { // ChainedSequenceContextFormat3
+        format               (u16), // format
+        backward_glyph_count (u16), // backtrackGlyphCount
+
+        backward_coverage_offsets (Vec<u16>) |this, tape, _| { // backtrackCoverageOffsets
+            tape.take_given(this.backward_glyph_count as usize)
+        },
+
+        glyph_count (u16), // inputGlyphCount
+
+        coverage_offsets (Vec<u16>) |this, tape, _| { // inputCoverageOffsets
+            tape.take_given(this.glyph_count as usize)
+        },
+
+        forward_glyph_count (u16), // lookaheadGlyphCount
+
+        forward_coverage_offsets (Vec<u16>) |this, tape, _| { // lookaheadCoverageOffsets
+            tape.take_given(this.forward_glyph_count as usize)
+        },
+
+        action_count (u16), // seqLookupCount
+
+        actions (Vec<action::Record>) |this, tape, _| { // seqLookupRecords
+            tape.take_given(this.action_count as usize)
+        },
+
+        backward_coverages (Vec<Coverage>) |this, tape, position| {
+            jump_take!(tape, position, this.backward_glyph_count, this.backward_coverage_offsets)
+        },
+
+        coverages (Vec<Coverage>) |this, tape, position| {
+            jump_take!(tape, position, this.glyph_count, this.coverage_offsets)
+        },
+
+        forward_coverages (Vec<Coverage>) |this, tape, position| {
+            jump_take!(tape, position, this.forward_glyph_count, this.forward_coverage_offsets)
+        },
+    }
+}
+
+impl crate::value::Read for Record {
+    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
+        Ok(match tape.peek::<u16>()? {
+            1 => Self::Format1(tape.take()?),
+            2 => Self::Format2(tape.take()?),
+            3 => Self::Format3(tape.take()?),
+            value => raise!("found an unknown format of the context table ({value})"),
+        })
+    }
+}
+
+impl crate::value::Read for ChainedRecord {
+    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
+        Ok(match tape.peek::<u16>()? {
+            1 => Self::Format1(tape.take()?),
+            2 => Self::Format2(tape.take()?),
+            3 => Self::Format3(tape.take()?),
+            value => {
+                raise!("found an unknown format of the chained context table ({value})")
+            }
+        })
+    }
+}

@@ -14,7 +14,7 @@ pub mod script;
 mod directory;
 
 pub use class::Record as Class;
-pub use context::{ChainedContext, Context};
+pub use context::{ChainedRecord as ChainedContext, Record as Context};
 pub use correction::Record as Correction;
 pub use coverage::Record as Coverage;
 pub use directory::Directory;

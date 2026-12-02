@@ -17,7 +17,7 @@ use crate::variations::item::Store;
 pub use element::*;
 pub use paint::Paint;
 
-/// A color table.
+/// A color-glyphs table.
 ///
 /// The paints reachable from the glyph paints and the layer paints are keyed by their offsets from
 /// the beginning of the table. The offset of a glyph paint is the sum of the offset of the glyph

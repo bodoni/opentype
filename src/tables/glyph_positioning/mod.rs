@@ -14,7 +14,7 @@ pub mod value;
 use crate::Result;
 use crate::layout::{ChainedContext, Context, Directory};
 
-/// A glyph positioning.
+/// A glyph-positioning table.
 pub type Table = Directory<Type>;
 
 /// A glyph-positioning type.

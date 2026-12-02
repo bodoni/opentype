@@ -39,7 +39,7 @@ table! {
 }
 
 flags! {
-    /// Flags.
+    /// Glyph-variations flags.
     pub Flags(u16) {
         0b0000_0000_0000_0001 => has_long_offsets,
         0b1111_1111_1111_1110 => is_invalid,

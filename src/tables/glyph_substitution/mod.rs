@@ -14,7 +14,7 @@ use truetype::GlyphID;
 use crate::Result;
 use crate::layout::{ChainedContext, Context, Coverage, Directory};
 
-/// A glyph substitution.
+/// A glyph-substitution table.
 pub type Table = Directory<Type>;
 
 /// A glyph-substitution type.

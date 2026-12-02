@@ -27,7 +27,7 @@ macro_rules! field(
 
 table! {
     @position
-    /// A glyph definition.
+    /// A glyph-definition table.
     pub Table {
         header (Header),
 

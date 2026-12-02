@@ -24,7 +24,7 @@ table! {
 }
 
 flags! {
-    /// Flags.
+    /// Value-record flags.
     pub Flags(u16) { // ValueFormat
         0b0000_0000_0000_0001 => has_x_placement,
         0b0000_0000_0000_0010 => has_y_placement,

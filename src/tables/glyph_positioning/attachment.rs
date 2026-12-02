@@ -27,7 +27,7 @@ table! {
 
 table! {
     @define
-    /// A connection.
+    /// A connection of a cursive attachment.
     pub Connection { // EntryExitRecord
         start_anchor_offset (u16), // entryAnchorOffset
         end_anchor_offset   (u16), // exitAnchorOffset

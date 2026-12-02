@@ -7,6 +7,7 @@ pub mod color;
 use crate::Result;
 
 /// A color-palette table.
+#[derive(Clone, Debug)]
 pub struct Table {
     pub header: Header,
     pub colors: Vec<color::Record>, // colorRecords

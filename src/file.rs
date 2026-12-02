@@ -3,7 +3,7 @@ use truetype::Tag;
 use crate::tape::Read;
 use crate::{Font, Result};
 
-/// A file.
+/// A font file.
 pub struct File {
     /// The fonts.
     pub fonts: Vec<Font>,

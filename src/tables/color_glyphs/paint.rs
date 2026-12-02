@@ -15,7 +15,7 @@ macro_rules! variation(
     );
 );
 
-/// A paint.
+/// A paint of a color glyph.
 #[derive(Clone, Debug)]
 pub enum Record {
     LayerReference(LayerReference),

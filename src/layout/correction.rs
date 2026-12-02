@@ -2,7 +2,7 @@
 
 use crate::Result;
 
-/// A correction.
+/// An adjustment correction.
 #[derive(Clone, Debug)]
 pub enum Record {
     /// A device correction.

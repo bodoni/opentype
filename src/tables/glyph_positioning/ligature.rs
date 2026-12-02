@@ -5,7 +5,7 @@ use crate::tables::glyph_positioning::anchor;
 
 table! {
     @define
-    /// A component record.
+    /// A component record of a ligature.
     pub Component { // ComponentRecord
         anchor_offsets (Vec<u16>), // ligatureAnchorOffsets
 

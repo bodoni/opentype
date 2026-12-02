@@ -1,4 +1,4 @@
-//! The [color table][1].
+//! The [color-glyphs table][1].
 //!
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/colr
 

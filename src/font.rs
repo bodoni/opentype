@@ -3,7 +3,7 @@ use truetype::tables::offsets::Offsets;
 use crate::tape::Read;
 use crate::{Result, Table};
 
-/// A font.
+/// A font in a font file.
 pub struct Font {
     /// The offset table.
     pub offsets: Offsets,

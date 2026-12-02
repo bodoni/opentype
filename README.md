@@ -7,8 +7,8 @@ internally relies on this package.
 ## Example
 
 ```rust
-use opentype::truetype::tables::names::{Names, NameID};
-use opentype::truetype::tables::{FontHeader, HorizontalHeader};
+use opentype::truetype::tables::names::NameID;
+use opentype::truetype::tables::{FontHeader, HorizontalHeader, Names};
 use opentype::File;
 
 macro_rules! ok(($result:expr) => ($result.unwrap()));

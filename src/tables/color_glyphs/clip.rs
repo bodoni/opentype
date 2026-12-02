@@ -1,4 +1,4 @@
-//! The clips.
+//! Clips.
 
 use truetype::{GlyphID, u24};
 

@@ -1,4 +1,4 @@
-//! The color lines.
+//! Color lines.
 
 use truetype::q16;
 

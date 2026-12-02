@@ -1,4 +1,4 @@
-//! The actions.
+//! Actions.
 
 table! {
     /// A sequence-lookup record.

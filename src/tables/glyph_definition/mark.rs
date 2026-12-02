@@ -1,4 +1,4 @@
-//! The marks.
+//! Marks.
 
 use crate::layout::coverage;
 

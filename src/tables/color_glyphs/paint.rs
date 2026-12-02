@@ -1,4 +1,4 @@
-//! The paints.
+//! Paints.
 
 use truetype::{GlyphID, q16, u24};
 

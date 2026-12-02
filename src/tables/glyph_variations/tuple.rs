@@ -1,4 +1,4 @@
-//! The tuples.
+//! Tuples.
 
 use truetype::{Result, q16};
 

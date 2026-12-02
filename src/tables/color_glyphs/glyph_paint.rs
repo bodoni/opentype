@@ -1,4 +1,4 @@
-//! The glyph paints.
+//! Glyph paints.
 
 use truetype::GlyphID;
 

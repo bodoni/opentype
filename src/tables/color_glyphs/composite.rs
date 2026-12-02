@@ -1,4 +1,4 @@
-//! The composite modes.
+//! Composite modes.
 
 choices! {
     /// A composite mode.

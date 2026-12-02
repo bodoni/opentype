@@ -1,4 +1,4 @@
-use truetype::tables::offsets::Offsets;
+use truetype::tables::Offsets;
 
 use crate::tape::Read;
 use crate::{Result, Table};

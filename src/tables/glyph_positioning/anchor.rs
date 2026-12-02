@@ -1,4 +1,4 @@
-//! The anchors.
+//! Anchors.
 
 use crate::Result;
 use crate::layout::correction;

@@ -1,4 +1,4 @@
-//! The colors.
+//! Colors.
 
 table! {
     /// A color record.

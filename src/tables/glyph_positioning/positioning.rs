@@ -1,4 +1,4 @@
-//! The positionings.
+//! Positionings.
 
 use crate::Result;
 use crate::tables::glyph_positioning::Type;

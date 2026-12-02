@@ -1,4 +1,4 @@
-//! The primary tables.
+//! Primary tables.
 
 pub mod color_glyphs;
 pub mod color_palettes;

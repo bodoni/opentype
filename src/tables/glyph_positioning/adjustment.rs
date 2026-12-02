@@ -1,4 +1,4 @@
-//! The adjustments.
+//! Adjustments.
 
 use crate::Result;
 use crate::layout::{class, coverage};

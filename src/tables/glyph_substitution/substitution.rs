@@ -1,4 +1,4 @@
-//! The substitutions.
+//! Substitutions.
 
 use truetype::GlyphID;
 

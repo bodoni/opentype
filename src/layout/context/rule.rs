@@ -1,4 +1,4 @@
-//! The rules.
+//! Rules.
 
 use truetype::GlyphID;
 

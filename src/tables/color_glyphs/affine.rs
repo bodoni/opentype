@@ -1,4 +1,4 @@
-//! The affine transformations.
+//! Affine transformations.
 
 use truetype::q32;
 

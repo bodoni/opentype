@@ -1,4 +1,4 @@
-//! The clip boxes.
+//! Clip boxes.
 
 use crate::Result;
 

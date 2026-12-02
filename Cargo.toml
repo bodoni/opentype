@@ -27,6 +27,6 @@ ignore-incomplete-marks = []
 ignore-invalid-checksums = []
 
 [dependencies]
-postscript = "0.21"
-truetype = "0.50"
-typeface = "0.6.1"
+postscript = "0.22"
+truetype = "0.51"
+typeface = "0.7"

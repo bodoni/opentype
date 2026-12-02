@@ -1,4 +1,4 @@
-//! The values.
+//! Values.
 
 use crate::Result;
 use crate::layout::correction;

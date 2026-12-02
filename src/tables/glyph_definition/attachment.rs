@@ -1,4 +1,4 @@
-//! The attachments.
+//! Attachments.
 
 use crate::layout::coverage;
 

@@ -1,4 +1,4 @@
-//! The language systems.
+//! Language systems.
 
 table! {
     /// A language-system header.

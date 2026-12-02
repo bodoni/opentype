@@ -1,4 +1,4 @@
-//! The alternates.
+//! Alternates.
 
 use truetype::GlyphID;
 

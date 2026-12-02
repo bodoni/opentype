@@ -1,4 +1,4 @@
-//! The ranges.
+//! Ranges.
 
 use truetype::GlyphID;
 

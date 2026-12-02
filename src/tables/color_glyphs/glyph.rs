@@ -1,4 +1,4 @@
-//! The glyphs.
+//! Glyphs.
 
 use truetype::GlyphID;
 

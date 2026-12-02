@@ -1,4 +1,4 @@
-//! The layer paints.
+//! Layer paints.
 
 table! {
     /// Layer-paint records.

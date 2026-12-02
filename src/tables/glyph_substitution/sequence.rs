@@ -1,4 +1,4 @@
-//! The sequences.
+//! Sequences.
 
 use truetype::GlyphID;
 

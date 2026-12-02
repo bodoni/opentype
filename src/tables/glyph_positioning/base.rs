@@ -1,4 +1,4 @@
-//! The bases.
+//! Bases.
 
 use crate::Result;
 use crate::tables::glyph_positioning::anchor;

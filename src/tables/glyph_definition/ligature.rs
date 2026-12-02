@@ -1,4 +1,4 @@
-//! The ligatures.
+//! Ligatures.
 
 use crate::layout::coverage;
 use crate::tables::glyph_definition::caret;

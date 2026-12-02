@@ -1,4 +1,4 @@
-//! The axes.
+//! Axes.
 
 use truetype::tables::names::NameID;
 use truetype::{Tag, q32};

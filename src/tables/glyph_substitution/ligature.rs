@@ -1,4 +1,4 @@
-//! The ligatures.
+//! Ligatures.
 
 use truetype::GlyphID;
 

@@ -1,4 +1,4 @@
-//! The pairs.
+//! Pairs.
 
 use truetype::GlyphID;
 

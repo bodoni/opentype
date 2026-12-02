@@ -1,4 +1,4 @@
-//! The instances.
+//! Instances.
 
 use truetype::tables::names::NameID;
 use truetype::{Result, q32};

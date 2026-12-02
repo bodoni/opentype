@@ -1,4 +1,4 @@
-//! The layers.
+//! Layers.
 
 use truetype::GlyphID;
 

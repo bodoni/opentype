@@ -1,7 +1,7 @@
 //! The values.
 
 use crate::Result;
-use crate::layout::Correction;
+use crate::layout::correction;
 
 table! {
     @define
@@ -16,10 +16,10 @@ table! {
         x_advance_correction_offset   (Option<u16>), // xAdvDeviceOffset
         y_advance_correction_offset   (Option<u16>), // yAdvDeviceOffset
 
-        x_placement_correction (Option<Correction>),
-        y_placement_correction (Option<Correction>),
-        x_advance_correction   (Option<Correction>),
-        y_advance_correction   (Option<Correction>),
+        x_placement_correction (Option<correction::Record>),
+        y_placement_correction (Option<correction::Record>),
+        x_advance_correction   (Option<correction::Record>),
+        y_advance_correction   (Option<correction::Record>),
     }
 }
 

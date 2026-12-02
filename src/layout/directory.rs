@@ -1,6 +1,6 @@
 use crate::Result;
 use crate::layout::feature::Variations;
-use crate::layout::{Features, Lookups, Scripts};
+use crate::layout::{feature, lookup, script};
 
 /// A layout directory.
 #[derive(Clone, Debug)]
@@ -13,9 +13,9 @@ pub struct Directory<T> {
     pub lookup_offset: u16, // lookupListOffset
     pub variation_offset: u32, // featureVariationsOffset
 
-    pub scripts: Scripts,
-    pub features: Features,
-    pub lookups: Lookups<T>,
+    pub scripts: script::Records,
+    pub features: feature::Records,
+    pub lookups: lookup::Records<T>,
     pub variations: Option<Variations>,
 }
 

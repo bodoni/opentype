@@ -1,7 +1,7 @@
 //! The carets.
 
 use crate::Result;
-use crate::layout::Correction;
+use crate::layout::correction;
 
 /// A ligature caret.
 #[derive(Clone, Debug)]
@@ -40,7 +40,7 @@ table! {
         coordinate        (i16), // coordinate
         correction_offset (u16), // deviceOffset
 
-        correction (Correction) |this, tape, position| {
+        correction (correction::Record) |this, tape, position| {
             jump_take!(tape, position, this.correction_offset)
         },
     }

@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 use truetype::GlyphID;
 
 use crate::Result;
-use crate::layout::{ChainedContext, Context, Coverage, Directory};
+use crate::layout::{Directory, context, coverage};
 
 /// A glyph-substitution table.
 pub type Table = Directory<Type>;
@@ -24,8 +24,8 @@ pub enum Type {
     MultipleSubstitution(substitution::Multiple),
     AlternateSubstitution(substitution::Alternate),
     LigatureSubstitution(substitution::Ligature),
-    ContextualSubstitution(Context),
-    ChainedContextualSubstitution(ChainedContext),
+    ContextualSubstitution(context::Record),
+    ChainedContextualSubstitution(context::ChainedRecord),
     ExtensionSubstitution(substitution::Extension),
     ReverseChainedContextualSubstitution(substitution::ReverseChainedContextual),
 }
@@ -59,7 +59,7 @@ impl Directory<Type> {
 impl Type {
     fn close(&self, glyph_ids: &BTreeSet<GlyphID>, values: &mut Vec<GlyphID>) {
         fn cover<'l>(
-            coverage: &'l Coverage,
+            coverage: &'l coverage::Record,
             glyph_ids: &'l BTreeSet<GlyphID>,
         ) -> impl Iterator<Item = usize> + 'l {
             coverage
@@ -149,7 +149,6 @@ mod tests {
     use std::io::Cursor;
 
     use super::{Table, Type, alternate, ligature, sequence, substitution};
-    use crate::layout::Coverage;
     use crate::layout::coverage;
     use crate::layout::lookup::{Record, Records};
     use crate::walue::Read;
@@ -258,8 +257,8 @@ mod tests {
         assert_eq!(table.closure(&[3, 4].into()), [3, 4, 30, 31].into());
         assert_eq!(table.closure(&[13, 99].into()), [13, 23, 99].into());
 
-        fn cover(glyph_ids: &[u16]) -> Coverage {
-            Coverage::Format1(coverage::Format1 {
+        fn cover(glyph_ids: &[u16]) -> coverage::Record {
+            coverage::Record::Format1(coverage::Format1 {
                 format: 1,
                 glyph_count: glyph_ids.len() as u16,
                 glyph_ids: glyph_ids.to_vec(),
@@ -290,7 +289,7 @@ mod tests {
             Type::SingleSubstitution(substitution::Single::Format1(table)) => {
                 assert_eq!(table.delta_glyph_id, 5);
                 match &table.coverage {
-                    Coverage::Format1(coverage) => assert_eq!(coverage.glyph_ids, [10, 11]),
+                    coverage::Record::Format1(coverage) => assert_eq!(coverage.glyph_ids, [10, 11]),
                     _ => unreachable!(),
                 }
             }

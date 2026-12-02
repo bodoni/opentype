@@ -1,6 +1,6 @@
 //! The marks.
 
-use crate::layout::Coverage;
+use crate::layout::coverage;
 
 table! {
     @position
@@ -13,7 +13,7 @@ table! {
             tape.take_given(this.count as usize)
         },
 
-        coverages (Vec<Coverage>) |this, tape, position| {
+        coverages (Vec<coverage::Record>) |this, tape, position| {
             jump_take!(tape, position, this.count, this.coverage_offsets)
         },
     }

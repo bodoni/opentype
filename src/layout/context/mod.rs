@@ -4,7 +4,7 @@ pub mod action;
 pub mod rule;
 
 use crate::Result;
-use crate::layout::{Class, Coverage};
+use crate::layout::{class, coverage};
 
 /// A contextual lookup.
 #[derive(Clone, Debug)]
@@ -29,7 +29,7 @@ table! {
             tape.take_given(this.rule_count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 
@@ -52,11 +52,11 @@ table! {
             tape.take_given(this.rule_count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 
-        class (Class) |this, tape, position| {
+        class (class::Record) |this, tape, position| {
             jump_take!(tape, position, this.class_offset)
         },
 
@@ -82,7 +82,7 @@ table! {
             tape.take_given(this.action_count as usize)
         },
 
-        coverages (Vec<Coverage>) |this, tape, position| {
+        coverages (Vec<coverage::Record>) |this, tape, position| {
             jump_take!(tape, position, this.glyph_count, this.coverage_offsets)
         },
     }
@@ -111,7 +111,7 @@ table! {
             tape.take_given(this.rule_count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 
@@ -136,19 +136,19 @@ table! {
             tape.take_given(this.rule_count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 
-        backward_class (Class) |this, tape, position| {
+        backward_class (class::Record) |this, tape, position| {
             jump_take!(tape, position, this.backward_class_offset)
         },
 
-        class (Class) |this, tape, position| {
+        class (class::Record) |this, tape, position| {
             jump_take!(tape, position, this.class_offset)
         },
 
-        forward_class (Class) |this, tape, position| {
+        forward_class (class::Record) |this, tape, position| {
             jump_take!(tape, position, this.forward_class_offset)
         },
 
@@ -187,15 +187,15 @@ table! {
             tape.take_given(this.action_count as usize)
         },
 
-        backward_coverages (Vec<Coverage>) |this, tape, position| {
+        backward_coverages (Vec<coverage::Record>) |this, tape, position| {
             jump_take!(tape, position, this.backward_glyph_count, this.backward_coverage_offsets)
         },
 
-        coverages (Vec<Coverage>) |this, tape, position| {
+        coverages (Vec<coverage::Record>) |this, tape, position| {
             jump_take!(tape, position, this.glyph_count, this.coverage_offsets)
         },
 
-        forward_coverages (Vec<Coverage>) |this, tape, position| {
+        forward_coverages (Vec<coverage::Record>) |this, tape, position| {
             jump_take!(tape, position, this.forward_glyph_count, this.forward_coverage_offsets)
         },
     }

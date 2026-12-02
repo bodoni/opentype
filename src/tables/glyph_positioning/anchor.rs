@@ -1,7 +1,7 @@
 //! The anchors.
 
 use crate::Result;
-use crate::layout::Correction;
+use crate::layout::correction;
 
 /// An anchor.
 #[derive(Clone, Debug)]
@@ -45,11 +45,11 @@ table! {
         x_correction_offset (u16), // xDeviceOffset
         y_correction_offset (u16), // yDeviceOffset
 
-        x_correction (Option<Correction>) |this, tape, position| {
+        x_correction (Option<correction::Record>) |this, tape, position| {
             jump_take_maybe!(tape, position, this.x_correction_offset)
         },
 
-        y_correction (Option<Correction>) |this, tape, position| {
+        y_correction (Option<correction::Record>) |this, tape, position| {
             jump_take_maybe!(tape, position, this.y_correction_offset)
         },
     }

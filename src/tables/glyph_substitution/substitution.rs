@@ -3,7 +3,7 @@
 use truetype::GlyphID;
 
 use crate::Result;
-use crate::layout::Coverage;
+use crate::layout::coverage;
 use crate::tables::glyph_substitution::{Type, alternate, ligature, sequence};
 
 /// A single substitution.
@@ -23,7 +23,7 @@ table! {
         coverage_offset (u16), // Coverage
         delta_glyph_id  (i16), // DeltaGlyphID
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
     }
@@ -41,7 +41,7 @@ table! {
             tape.take_given(this.glyph_count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
     }
@@ -59,7 +59,7 @@ table! {
             tape.take_given(this.record_count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 
@@ -81,7 +81,7 @@ table! {
             tape.take_given(this.record_count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 
@@ -103,7 +103,7 @@ table! {
             tape.take_given(this.record_count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 
@@ -148,15 +148,15 @@ table! {
             tape.take_given(this.glyph_count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 
-        backward_coverages (Vec<Coverage>) |this, tape, position| {
+        backward_coverages (Vec<coverage::Record>) |this, tape, position| {
             jump_take!(tape, position, this.backward_glyph_count, this.backward_coverage_offsets)
         },
 
-        forward_coverages (Vec<Coverage>) |this, tape, position| {
+        forward_coverages (Vec<coverage::Record>) |this, tape, position| {
             jump_take!(tape, position, this.forward_glyph_count, this.forward_coverage_offsets)
         },
     }

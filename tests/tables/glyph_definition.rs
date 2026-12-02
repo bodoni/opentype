@@ -1,4 +1,4 @@
-use opentype::layout::Class;
+use opentype::layout::class;
 use opentype::tables::glyph_definition::{Header, Table as GlyphDefinition};
 use opentype::value::Read;
 
@@ -10,7 +10,7 @@ fn table() {
         _ => unreachable!(),
     }
     match &table.glyph_class {
-        &Some(Class::Format2(ref table)) => {
+        &Some(class::Record::Format2(ref table)) => {
             assert_eq!(table.range_count, 1);
             assert_eq!(table.ranges[0].start_glyph_id, 0);
             assert_eq!(table.ranges[0].end_glyph_id, 937);

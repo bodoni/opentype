@@ -1,6 +1,6 @@
 //! The attachments.
 
-use crate::layout::Coverage;
+use crate::layout::coverage;
 
 table! {
     /// An attachment record.
@@ -24,7 +24,7 @@ table! {
             tape.take_given(this.count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 

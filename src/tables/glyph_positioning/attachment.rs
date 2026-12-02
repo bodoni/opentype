@@ -1,7 +1,7 @@
 //! The attachments.
 
 use crate::Result;
-use crate::layout::Coverage;
+use crate::layout::coverage;
 use crate::tables::glyph_positioning::anchor;
 use crate::tables::glyph_positioning::{base, ligature, mark};
 
@@ -19,7 +19,7 @@ table! {
                 .collect()
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
     }
@@ -48,11 +48,11 @@ table! {
         marks_offset         (u16), // markArrayOffset
         bases_offset         (u16), // baseArrayOffset
 
-        mark_coverage (Coverage) |this, tape, position| {
+        mark_coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.mark_coverage_offset)
         },
 
-        base_coverage (Coverage) |this, tape, position| {
+        base_coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.base_coverage_offset)
         },
 
@@ -77,11 +77,11 @@ table! {
         marks_offset             (u16), // markArrayOffset
         ligatures_offset         (u16), // ligatureArrayOffset
 
-        mark_coverage (Coverage) |this, tape, position| {
+        mark_coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.mark_coverage_offset)
         },
 
-        ligature_coverage (Coverage) |this, tape, position| {
+        ligature_coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.ligature_coverage_offset)
         },
 
@@ -106,11 +106,11 @@ table! {
         mark1s_offset         (u16), // mark1ArrayOffset
         mark2s_offset         (u16), // mark2ArrayOffset
 
-        mark1_coverage (Coverage) |this, tape, position| {
+        mark1_coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.mark1_coverage_offset)
         },
 
-        mark2_coverage (Coverage) |this, tape, position| {
+        mark2_coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.mark2_coverage_offset)
         },
 

@@ -8,7 +8,7 @@ pub mod ligature;
 pub mod mark;
 
 use crate::Result;
-use crate::layout::Class;
+use crate::layout::class;
 use crate::variations::item::Store;
 
 macro_rules! field(
@@ -31,7 +31,7 @@ table! {
     pub Table {
         header (Header),
 
-        glyph_class (Option<Class>) |this, tape, position| {
+        glyph_class (Option<class::Record>) |this, tape, position| {
             jump_take_maybe!(
                 tape,
                 position,
@@ -55,7 +55,7 @@ table! {
             )
         },
 
-        mark_class (Option<Class>) |this, tape, position| {
+        mark_class (Option<class::Record>) |this, tape, position| {
             jump_take_maybe!(
                 tape,
                 position,

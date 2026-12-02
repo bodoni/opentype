@@ -13,7 +13,7 @@ pub mod positioning;
 pub mod value;
 
 use crate::Result;
-use crate::layout::{ChainedContext, Context, Directory};
+use crate::layout::{Directory, context};
 
 /// A glyph-positioning table.
 pub type Table = Directory<Type>;
@@ -27,8 +27,8 @@ pub enum Type {
     MarkToBaseAttachment(attachment::MarkToBase),
     MarkToLigatureAttachment(attachment::MarkToLigature),
     MarkToMarkAttachment(attachment::MarkToMark),
-    ContextualPositioning(Context),
-    ChainedContextualPositioning(ChainedContext),
+    ContextualPositioning(context::Record),
+    ChainedContextualPositioning(context::ChainedRecord),
     ExtensionPositioning(positioning::Extension),
 }
 
@@ -56,7 +56,7 @@ mod tests {
     use std::io::Cursor;
 
     use super::{Type, adjustment};
-    use crate::layout::Coverage;
+    use crate::layout::coverage;
     use crate::walue::Read;
 
     macro_rules! ok(($result:expr) => ($result.unwrap()));
@@ -84,7 +84,7 @@ mod tests {
             Type::SingleAdjustment(adjustment::Single::Format1(table)) => {
                 assert_eq!(table.value.x_advance, Some(5));
                 match &table.coverage {
-                    Coverage::Format1(coverage) => assert_eq!(coverage.glyph_ids, [10, 11]),
+                    coverage::Record::Format1(coverage) => assert_eq!(coverage.glyph_ids, [10, 11]),
                     _ => unreachable!(),
                 }
             }

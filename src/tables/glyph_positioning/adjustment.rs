@@ -1,7 +1,7 @@
 //! The adjustments.
 
 use crate::Result;
-use crate::layout::{Class, Coverage};
+use crate::layout::{class, coverage};
 use crate::tables::glyph_positioning::{pair, value};
 
 /// A single adjustment.
@@ -25,7 +25,7 @@ table! {
             tape.take_given((position, this.value_flags))
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
     }
@@ -46,7 +46,7 @@ table! {
                 .collect()
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
     }
@@ -75,7 +75,7 @@ table! {
             tape.take_given(this.record_count as usize)
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 
@@ -110,15 +110,15 @@ table! {
                 .collect()
         },
 
-        coverage (Coverage) |this, tape, position| {
+        coverage (coverage::Record) |this, tape, position| {
             jump_take!(tape, position, this.coverage_offset)
         },
 
-        class1 (Class) |this, tape, position| {
+        class1 (class::Record) |this, tape, position| {
             jump_take!(tape, position, this.class1_offset)
         },
 
-        class2 (Class) |this, tape, position| {
+        class2 (class::Record) |this, tape, position| {
             jump_take!(tape, position, this.class2_offset)
         },
     }

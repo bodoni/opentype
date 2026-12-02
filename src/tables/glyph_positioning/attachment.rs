@@ -1,0 +1,146 @@
+//! The attachments.
+
+use crate::Result;
+use crate::layout::Coverage;
+use crate::tables::glyph_positioning::anchor::Anchor;
+use crate::tables::glyph_positioning::{base, ligature, mark};
+
+table! {
+    @position
+    /// A cursive attachment.
+    pub Cursive { // CursivePosFormat1
+        format           (u16) = { 1 }, // posFormat
+        coverage_offset  (u16), // coverageOffset
+        connection_count (u16), // entryExitCount
+
+        connections (Vec<Connection>) |this, tape, position| { // entryExitRecords
+            (0..this.connection_count)
+                .map(|_| tape.take_given(position))
+                .collect()
+        },
+
+        coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.coverage_offset)
+        },
+    }
+}
+
+table! {
+    @define
+    /// A connection.
+    pub Connection { // EntryExitRecord
+        start_anchor_offset (u16), // entryAnchorOffset
+        end_anchor_offset   (u16), // exitAnchorOffset
+
+        start_anchor (Option<Anchor>),
+        end_anchor   (Option<Anchor>),
+    }
+}
+
+table! {
+    @position
+    /// A mark-to-base attachment.
+    pub MarkToBase { // MarkBasePosFormat1
+        format               (u16) = { 1 }, // posFormat
+        mark_coverage_offset (u16), // markCoverageOffset
+        base_coverage_offset (u16), // baseCoverageOffset
+        mark_class_count     (u16), // markClassCount
+        marks_offset         (u16), // markArrayOffset
+        bases_offset         (u16), // baseArrayOffset
+
+        mark_coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.mark_coverage_offset)
+        },
+
+        base_coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.base_coverage_offset)
+        },
+
+        marks (mark::Records1) |this, tape, position| {
+            jump_take!(tape, position, this.marks_offset)
+        },
+
+        bases (base::Records) |this, tape, position| {
+            jump_take_given!(tape, position, this.bases_offset, this.mark_class_count)
+        },
+    }
+}
+
+table! {
+    @position
+    /// A mark-to-ligature attachment.
+    pub MarkToLigature { // MarkLigPosFormat1
+        format                   (u16) = { 1 }, // posFormat
+        mark_coverage_offset     (u16), // markCoverageOffset
+        ligature_coverage_offset (u16), // ligatureCoverageOffset
+        mark_class_count         (u16), // markClassCount
+        marks_offset             (u16), // markArrayOffset
+        ligatures_offset         (u16), // ligatureArrayOffset
+
+        mark_coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.mark_coverage_offset)
+        },
+
+        ligature_coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.ligature_coverage_offset)
+        },
+
+        marks (mark::Records1) |this, tape, position| {
+            jump_take!(tape, position, this.marks_offset)
+        },
+
+        ligatures (ligature::Records) |this, tape, position| {
+            jump_take_given!(tape, position, this.ligatures_offset, this.mark_class_count)
+        },
+    }
+}
+
+table! {
+    @position
+    /// A mark-to-mark attachment.
+    pub MarkToMark { // MarkMarkPosFormat1
+        format                (u16) = { 1 }, // posFormat
+        mark1_coverage_offset (u16), // mark1CoverageOffset
+        mark2_coverage_offset (u16), // mark2CoverageOffset
+        mark_class_count      (u16), // markClassCount
+        mark1s_offset         (u16), // mark1ArrayOffset
+        mark2s_offset         (u16), // mark2ArrayOffset
+
+        mark1_coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.mark1_coverage_offset)
+        },
+
+        mark2_coverage (Coverage) |this, tape, position| {
+            jump_take!(tape, position, this.mark2_coverage_offset)
+        },
+
+        mark1s (mark::Records1) |this, tape, position| {
+            jump_take!(tape, position, this.mark1s_offset)
+        },
+
+        mark2s (mark::Records2) |this, tape, position| {
+            jump_take_given!(tape, position, this.mark2s_offset, this.mark_class_count)
+        },
+    }
+}
+
+impl crate::walue::Read<'static> for Connection {
+    type Parameter = u64;
+
+    fn read<T: crate::tape::Read>(tape: &mut T, position: u64) -> Result<Self> {
+        let start_anchor_offset = tape.take()?;
+        let end_anchor_offset = tape.take()?;
+        let (start_anchor, end_anchor) = tape.stay(|tape| {
+            Ok((
+                jump_take_maybe!(@unwrap tape, position, start_anchor_offset),
+                jump_take_maybe!(@unwrap tape, position, end_anchor_offset),
+            ))
+        })?;
+        Ok(Self {
+            start_anchor_offset,
+            end_anchor_offset,
+            start_anchor,
+            end_anchor,
+        })
+    }
+}

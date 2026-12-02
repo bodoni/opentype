@@ -2,7 +2,10 @@
 //!
 //! [1]: https://learn.microsoft.com/en-gb/typography/opentype/spec/gsub
 
-mod element;
+pub mod alternate;
+pub mod ligature;
+pub mod sequence;
+pub mod substitution;
 
 use std::collections::BTreeSet;
 
@@ -11,129 +14,20 @@ use truetype::GlyphID;
 use crate::Result;
 use crate::layout::{ChainedContext, Context, Coverage, Directory};
 
-pub use element::*;
-
 /// A glyph substitution.
 pub type GlyphSubstitution = Directory<Type>;
 
 /// A glyph-substitution type.
 #[derive(Clone, Debug)]
 pub enum Type {
-    SingleSubstitution(SingleSubstitution),
-    MultipleSubstitution(MultipleSubstitution),
-    AlternateSubstitution(AlternateSubstitution),
-    LigatureSubstitution(LigatureSubstitution),
+    SingleSubstitution(substitution::Single),
+    MultipleSubstitution(substitution::Multiple),
+    AlternateSubstitution(substitution::Alternate),
+    LigatureSubstitution(substitution::Ligature),
     ContextualSubstitution(Context),
     ChainedContextualSubstitution(ChainedContext),
     ExtensionSubstitution(ExtensionSubstitution),
-    ReverseChainedContextualSubstitution(ReverseChainedContextualSubstitution),
-}
-
-/// A single substitution.
-#[derive(Clone, Debug)]
-pub enum SingleSubstitution {
-    /// Format 1.
-    Format1(SingleSubstitution1),
-    /// Format 2.
-    Format2(SingleSubstitution2),
-}
-
-table! {
-    @position
-    /// A single substitution in format 1.
-    pub SingleSubstitution1 { // SingleSubstFormat1
-        format          (u16), // SubstFormat
-        coverage_offset (u16), // Coverage
-        delta_glyph_id  (i16), // DeltaGlyphID
-
-        coverage (Coverage) |this, tape, position| {
-            jump_take!(tape, position, this.coverage_offset)
-        },
-    }
-}
-
-table! {
-    @position
-    /// A single substitution in format 2.
-    pub SingleSubstitution2 { // SingleSubstFormat2
-        format          (u16), // SubstFormat
-        coverage_offset (u16), // Coverage
-        glyph_count     (u16), // GlyphCount
-
-        glyph_ids (Vec<GlyphID>) |this, tape, _| { // Substitute
-            tape.take_given(this.glyph_count as usize)
-        },
-
-        coverage (Coverage) |this, tape, position| {
-            jump_take!(tape, position, this.coverage_offset)
-        },
-    }
-}
-
-table! {
-    @position
-    /// A multiple substitution.
-    pub MultipleSubstitution { // MultipleSubstFormat1
-        format          (u16) = { 1 }, // SubstFormat
-        coverage_offset (u16), // Coverage
-        record_count    (u16), // SequenceCount
-
-        record_offsets (Vec<u16>) |this, tape, _| { // Sequence
-            tape.take_given(this.record_count as usize)
-        },
-
-        coverage (Coverage) |this, tape, position| {
-            jump_take!(tape, position, this.coverage_offset)
-        },
-
-        records (Vec<Sequence>) |this, tape, position| {
-            jump_take!(tape, position, this.record_count, this.record_offsets)
-        },
-    }
-}
-
-table! {
-    @position
-    /// An alternate substitution.
-    pub AlternateSubstitution { // AlternateSubstFormat1
-        format          (u16) = { 1 }, // SubstFormat
-        coverage_offset (u16), // Coverage
-        record_count    (u16), // AlternateSetCount
-
-        record_offsets (Vec<u16>) |this, tape, _| { // AlternateSet
-            tape.take_given(this.record_count as usize)
-        },
-
-        coverage (Coverage) |this, tape, position| {
-            jump_take!(tape, position, this.coverage_offset)
-        },
-
-        records (Vec<Alternates>) |this, tape, position| {
-            jump_take!(tape, position, this.record_count, this.record_offsets)
-        },
-    }
-}
-
-table! {
-    @position
-    /// A ligature substitution.
-    pub LigatureSubstitution { // LigatureSubstFormat1
-        format          (u16) = { 1 }, // substFormat
-        coverage_offset (u16), // coverageOffset
-        record_count    (u16), // ligatureSetCount
-
-        record_offsets (Vec<u16>) |this, tape, _| { // ligatureSetOffsets
-            tape.take_given(this.record_count as usize)
-        },
-
-        coverage (Coverage) |this, tape, position| {
-            jump_take!(tape, position, this.coverage_offset)
-        },
-
-        records (Vec<Ligatures>) |this, tape, position| {
-            jump_take!(tape, position, this.record_count, this.record_offsets)
-        },
-    }
+    ReverseChainedContextualSubstitution(substitution::ReverseChainedContextual),
 }
 
 /// An extension substitution.
@@ -145,44 +39,6 @@ pub struct ExtensionSubstitution { // ExtensionSubstFormat1
     pub offset: u32, // ExtensionOffset
 
     pub table: Box<Type>,
-}
-
-table! {
-    @position
-    /// A reversed chained contextual substitution.
-    pub ReverseChainedContextualSubstitution { // ReverseChainSingleSubstFormat1
-        format               (u16), // substFormat
-        coverage_offset      (u16), // coverageOffset
-        backward_glyph_count (u16), // backtrackGlyphCount
-
-        backward_coverage_offsets (Vec<u16>) |this, tape, _| { // backtrackCoverageOffsets
-            tape.take_given(this.backward_glyph_count as usize)
-        },
-
-        forward_glyph_count (u16), // lookaheadGlyphCount
-
-        forward_coverage_offsets (Vec<u16>) |this, tape, _| { // lookaheadCoverageOffsets
-            tape.take_given(this.forward_glyph_count as usize)
-        },
-
-        glyph_count (u16), // glyphCount
-
-        glyph_ids (Vec<GlyphID>) |this, tape, _| { // substituteGlyphIDs
-            tape.take_given(this.glyph_count as usize)
-        },
-
-        coverage (Coverage) |this, tape, position| {
-            jump_take!(tape, position, this.coverage_offset)
-        },
-
-        backward_coverages (Vec<Coverage>) |this, tape, position| {
-            jump_take!(tape, position, this.backward_glyph_count, this.backward_coverage_offsets)
-        },
-
-        forward_coverages (Vec<Coverage>) |this, tape, position| {
-            jump_take!(tape, position, this.forward_glyph_count, this.forward_coverage_offsets)
-        },
-    }
 }
 
 impl Directory<Type> {
@@ -224,7 +80,7 @@ impl Type {
         }
 
         match self {
-            Self::SingleSubstitution(SingleSubstitution::Format1(table)) => {
+            Self::SingleSubstitution(substitution::Single::Format1(table)) => {
                 values.extend(
                     table
                         .coverage
@@ -233,7 +89,7 @@ impl Type {
                         .map(|(glyph_id, _)| glyph_id.wrapping_add_signed(table.delta_glyph_id)),
                 );
             }
-            Self::SingleSubstitution(SingleSubstitution::Format2(table)) => {
+            Self::SingleSubstitution(substitution::Single::Format2(table)) => {
                 values.extend(
                     cover(&table.coverage, glyph_ids)
                         .filter_map(|index| table.glyph_ids.get(index)),
@@ -299,16 +155,6 @@ impl crate::walue::Read<'static> for Type {
     }
 }
 
-impl crate::value::Read for SingleSubstitution {
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        Ok(match tape.peek::<u16>()? {
-            1 => Self::Format1(tape.take()?),
-            2 => Self::Format2(tape.take()?),
-            value => raise!("found an unknown format of the single substitution ({value})"),
-        })
-    }
-}
-
 impl crate::value::Read for ExtensionSubstitution {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         let position = tape.position()?;
@@ -336,10 +182,7 @@ mod tests {
     use std::io::Cursor;
 
     use super::{
-        AlternateSubstitution, Alternates, ExtensionSubstitution, GlyphSubstitution, Ligature,
-        LigatureSubstitution, Ligatures, MultipleSubstitution,
-        ReverseChainedContextualSubstitution, Sequence, SingleSubstitution, SingleSubstitution1,
-        SingleSubstitution2, Type,
+        ExtensionSubstitution, GlyphSubstitution, Type, alternate, ligature, sequence, substitution,
     };
     use crate::layout::Coverage;
     use crate::layout::coverage::Coverage1;
@@ -352,7 +195,7 @@ mod tests {
     fn closure() {
         // The lookups are given in the order opposite to the one they are triggered in.
         let tables = vec![
-            Type::ReverseChainedContextualSubstitution(ReverseChainedContextualSubstitution {
+            Type::ReverseChainedContextualSubstitution(substitution::ReverseChainedContextual {
                 coverage: cover(&[5]),
                 glyph_ids: vec![50],
                 ..Default::default()
@@ -361,24 +204,24 @@ mod tests {
                 format: 1,
                 r#type: 1,
                 offset: 0,
-                table: Box::new(Type::SingleSubstitution(SingleSubstitution::Format1(
-                    SingleSubstitution1 {
+                table: Box::new(Type::SingleSubstitution(substitution::Single::Format1(
+                    substitution::Single1 {
                         coverage: cover(&[40]),
                         delta_glyph_id: -35,
                         ..Default::default()
                     },
                 ))),
             }),
-            Type::LigatureSubstitution(LigatureSubstitution {
+            Type::LigatureSubstitution(substitution::Ligature {
                 coverage: cover(&[21]),
-                records: vec![Ligatures {
+                records: vec![ligature::Records {
                     records: vec![
-                        Ligature {
+                        ligature::Record {
                             glyph_id: 40,
                             glyph_ids: vec![22],
                             ..Default::default()
                         },
-                        Ligature {
+                        ligature::Record {
                             glyph_id: 41,
                             glyph_ids: vec![22, 99],
                             ..Default::default()
@@ -388,28 +231,28 @@ mod tests {
                 }],
                 ..Default::default()
             }),
-            Type::AlternateSubstitution(AlternateSubstitution {
+            Type::AlternateSubstitution(substitution::Alternate {
                 coverage: cover(&[3]),
-                records: vec![Alternates {
+                records: vec![alternate::Set {
                     glyph_ids: vec![30, 31],
                     ..Default::default()
                 }],
                 ..Default::default()
             }),
-            Type::MultipleSubstitution(MultipleSubstitution {
+            Type::MultipleSubstitution(substitution::Multiple {
                 coverage: cover(&[20]),
-                records: vec![Sequence {
+                records: vec![sequence::Sequence {
                     glyph_ids: vec![21, 22],
                     ..Default::default()
                 }],
                 ..Default::default()
             }),
-            Type::SingleSubstitution(SingleSubstitution::Format2(SingleSubstitution2 {
+            Type::SingleSubstitution(substitution::Single::Format2(substitution::Single2 {
                 coverage: cover(&[11, 13]),
                 glyph_ids: vec![20, 23],
                 ..Default::default()
             })),
-            Type::SingleSubstitution(SingleSubstitution::Format1(SingleSubstitution1 {
+            Type::SingleSubstitution(substitution::Single::Format1(substitution::Single1 {
                 coverage: cover(&[1, 2]),
                 delta_glyph_id: 10,
                 ..Default::default()
@@ -479,7 +322,7 @@ mod tests {
         assert_eq!(table.r#type, 1);
         assert_eq!(table.offset, 10);
         match &*table.table {
-            Type::SingleSubstitution(SingleSubstitution::Format1(table)) => {
+            Type::SingleSubstitution(substitution::Single::Format1(table)) => {
                 assert_eq!(table.delta_glyph_id, 5);
                 match &table.coverage {
                     Coverage::Format1(coverage) => assert_eq!(coverage.glyph_ids, [10, 11]),

@@ -12,7 +12,7 @@ mod londrina_solid {
 
 mod source_serif {
     use opentype::layout::{Language, Script};
-    use opentype::tables::glyph_substitution::{GlyphSubstitution, SingleSubstitution, Type};
+    use opentype::tables::glyph_substitution::{GlyphSubstitution, Type, substitution};
     use opentype::value::Read;
 
     #[test]
@@ -113,7 +113,7 @@ mod source_serif {
         let record = &lookups.records[0];
         assert_eq!(record.tables.len(), 1);
         match &record.tables[0] {
-            &Type::SingleSubstitution(SingleSubstitution::Format2(ref table)) => {
+            &Type::SingleSubstitution(substitution::Single::Format2(ref table)) => {
                 assert_eq!(table.glyph_count, 61);
             }
             _ => unreachable!(),

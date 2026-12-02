@@ -2,9 +2,10 @@
 //!
 //! [1]: https://learn.microsoft.com/en-gb/typography/opentype/spec/gdef
 
-mod element;
-
-pub use element::*;
+pub mod attachment;
+pub mod caret;
+pub mod ligature;
+pub mod mark;
 
 use crate::Result;
 use crate::layout::Class;
@@ -38,7 +39,7 @@ table! {
             )
         },
 
-        attachments (Option<Attachments>) |this, tape, position| {
+        attachments (Option<attachment::Records>) |this, tape, position| {
             jump_take_maybe!(
                 tape,
                 position,
@@ -46,7 +47,7 @@ table! {
             )
         },
 
-        ligatures (Option<Ligatures>) |this, tape, position| {
+        ligatures (Option<ligature::Records>) |this, tape, position| {
             jump_take_maybe!(
                 tape,
                 position,
@@ -62,7 +63,7 @@ table! {
             )
         },
 
-        marks (Option<Marks>) |this, tape, position| {
+        marks (Option<mark::Sets>) |this, tape, position| {
             jump_take_maybe!(
                 tape,
                 position,

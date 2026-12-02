@@ -5,7 +5,7 @@
 use crate::Result;
 
 /// A color-palette table.
-pub struct ColorPalettes {
+pub struct Table {
     pub header: Header,
     pub colors: Vec<Color>, // colorRecords
 }
@@ -60,7 +60,7 @@ table! {
     }
 }
 
-impl ColorPalettes {
+impl Table {
     /// Iterate over the entries.
     ///
     /// Each item represents a palette given as an iterator over the corresponding colors.
@@ -87,7 +87,7 @@ impl ColorPalettes {
     }
 }
 
-impl crate::value::Read for ColorPalettes {
+impl crate::value::Read for Table {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         let position = tape.position()?;
         let header = tape.take()?;

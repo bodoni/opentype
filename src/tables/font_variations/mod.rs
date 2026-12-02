@@ -8,7 +8,7 @@ use truetype::{Result, Tag, q32};
 table! {
     @define
     /// A font-variations table.
-    pub FontVariations {
+    pub Table {
         header           (Header             ),
         axis_records     (Vec<AxisRecord>    ),
         instance_records (Vec<InstanceRecord>),
@@ -69,7 +69,7 @@ flags! {
     }
 }
 
-impl crate::value::Read for FontVariations {
+impl crate::value::Read for Table {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         let mut position = tape.position()?;
         let header: Header = tape.take()?;

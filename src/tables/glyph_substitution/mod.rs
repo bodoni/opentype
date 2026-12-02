@@ -15,7 +15,7 @@ use crate::Result;
 use crate::layout::{ChainedContext, Context, Coverage, Directory};
 
 /// A glyph substitution.
-pub type GlyphSubstitution = Directory<Type>;
+pub type Table = Directory<Type>;
 
 /// A glyph-substitution type.
 #[derive(Clone, Debug)]
@@ -181,9 +181,7 @@ impl crate::value::Read for ExtensionSubstitution {
 mod tests {
     use std::io::Cursor;
 
-    use super::{
-        ExtensionSubstitution, GlyphSubstitution, Type, alternate, ligature, sequence, substitution,
-    };
+    use super::{ExtensionSubstitution, Table, Type, alternate, ligature, sequence, substitution};
     use crate::layout::Coverage;
     use crate::layout::coverage::Coverage1;
     use crate::layout::lookup::{Lookups, Record};
@@ -258,7 +256,7 @@ mod tests {
                 ..Default::default()
             })),
         ];
-        let table = GlyphSubstitution {
+        let table = Table {
             major_version: 1,
             minor_version: 0,
             script_offset: 0,

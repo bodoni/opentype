@@ -26,7 +26,7 @@ pub use paint::Paint;
 /// latter and the offset it gives.
 #[derive(Clone, Debug)]
 #[rustfmt::skip]
-pub struct ColorGlyphs {
+pub struct Table {
     pub header: Header,
     pub glyphs: Vec<Glyph>, // baseGlyphRecords
     pub layers: Vec<Layer>, // layerRecords
@@ -194,7 +194,7 @@ table! {
     }
 }
 
-impl ColorGlyphs {
+impl Table {
     /// Compute the closure of a set of glyphs.
     ///
     /// The result contains the given glyphs and all the glyphs that are needed for drawing them
@@ -292,7 +292,7 @@ impl ColorGlyphs {
     }
 }
 
-impl crate::value::Read for ColorGlyphs {
+impl crate::value::Read for Table {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         let position = tape.position()?;
         let header = tape.take::<Header>()?;
@@ -414,8 +414,8 @@ mod tests {
     use truetype::u24;
 
     use super::{
-        ColorGlyphs, CompositeMode, Glyph, GlyphPaint, GlyphPaints, Header, Header1, Layer,
-        LayerPaints, Paint, paint,
+        CompositeMode, Glyph, GlyphPaint, GlyphPaints, Header, Header1, Layer, LayerPaints, Paint,
+        Table, paint,
     };
     use crate::value::Read;
 
@@ -425,7 +425,7 @@ mod tests {
     fn closure() {
         // The first glyph refers to two layers, one of which refers to the second glyph, and the
         // second glyph refers back to the first one. The third glyph is of version 0.
-        let table = ColorGlyphs {
+        let table = Table {
             header: Header::Version1(Header1 {
                 version: 1,
                 glyph_paint_offset: 100,
@@ -548,7 +548,7 @@ mod tests {
         ];
         let mut tape = Cursor::new(data);
         tape.set_position(2);
-        let table = ok!(ColorGlyphs::read(&mut tape));
+        let table = ok!(Table::read(&mut tape));
         assert!(matches!(table.header, Header::Version0(_)));
         assert_eq!(table.glyphs.len(), 1);
         assert_eq!(table.glyphs[0].glyph_id, 5);
@@ -580,7 +580,7 @@ mod tests {
         ];
         let mut tape = Cursor::new(data);
         tape.set_position(2);
-        let table = ok!(ColorGlyphs::read(&mut tape));
+        let table = ok!(Table::read(&mut tape));
         assert!(matches!(table.header, Header::Version1(_)));
         assert!(table.glyphs.is_empty());
         assert!(table.layers.is_empty());

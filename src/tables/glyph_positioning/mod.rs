@@ -15,7 +15,7 @@ use crate::Result;
 use crate::layout::{ChainedContext, Context, Directory};
 
 /// A glyph positioning.
-pub type GlyphPositioning = Directory<Type>;
+pub type Table = Directory<Type>;
 
 /// A glyph-positioning type.
 #[derive(Clone, Debug)]

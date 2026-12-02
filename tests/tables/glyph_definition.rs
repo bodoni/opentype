@@ -1,5 +1,5 @@
 use opentype::layout::Class;
-use opentype::tables::glyph_definition::{GlyphDefinition, Header};
+use opentype::tables::glyph_definition::{Header, Table as GlyphDefinition};
 use opentype::value::Read;
 
 #[test]

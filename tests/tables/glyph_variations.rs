@@ -1,6 +1,6 @@
 use std::io::Cursor;
 
-use opentype::tables::glyph_variations::GlyphVariations;
+use opentype::tables::GlyphVariations;
 use opentype::tape::Read as TapeRead;
 use opentype::value::{Read, Write};
 

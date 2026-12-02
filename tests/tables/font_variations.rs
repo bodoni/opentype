@@ -1,4 +1,4 @@
-use opentype::tables::font_variations::FontVariations;
+use opentype::tables::FontVariations;
 use opentype::value::Read;
 use truetype::Tag;
 

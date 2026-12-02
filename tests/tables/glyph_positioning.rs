@@ -1,5 +1,5 @@
 mod adobe_vf_prototype {
-    use opentype::tables::glyph_positioning::GlyphPositioning;
+    use opentype::tables::GlyphPositioning;
     use opentype::value::Read;
 
     #[test]
@@ -16,7 +16,7 @@ mod adobe_vf_prototype {
 }
 
 mod crimson_text {
-    use opentype::tables::glyph_positioning::GlyphPositioning;
+    use opentype::tables::GlyphPositioning;
     use opentype::value::Read;
 
     #[test]
@@ -34,7 +34,7 @@ mod crimson_text {
 mod source_serif {
     use opentype::layout::Language;
     use opentype::layout::Script;
-    use opentype::tables::glyph_positioning::{GlyphPositioning, Type, adjustment};
+    use opentype::tables::glyph_positioning::{Table as GlyphPositioning, Type, adjustment};
     use opentype::value::Read;
 
     #[test]

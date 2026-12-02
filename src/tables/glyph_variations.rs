@@ -7,7 +7,7 @@ use truetype::{Result, q16};
 table! {
     @define
     /// A glyph-variations table.
-    pub GlyphVariations {
+    pub Table {
         header        (Header      ),
         shared_tuples (Vec<Tuple>  ), // sharedTuples
         data          (Vec<Vec<u8>>), // glyphVariationData
@@ -46,7 +46,7 @@ flags! {
     }
 }
 
-impl crate::value::Read for GlyphVariations {
+impl crate::value::Read for Table {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         let position = tape.position()?;
         let header: Header = tape.take()?;
@@ -79,7 +79,7 @@ impl crate::value::Read for GlyphVariations {
     }
 }
 
-impl crate::value::Write for GlyphVariations {
+impl crate::value::Write for Table {
     fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
         let glyph_count = match u16::try_from(self.data.len()) {
             Ok(value) => value,

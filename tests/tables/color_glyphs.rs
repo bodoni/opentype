@@ -1,7 +1,7 @@
 mod kalnia_glaze {
     use std::collections::BTreeSet;
 
-    use opentype::tables::color_glyphs::{ColorGlyphs, Header, Paint};
+    use opentype::tables::color_glyphs::{Header, Paint, Table as ColorGlyphs};
     use opentype::value::Read;
 
     #[test]
@@ -75,7 +75,7 @@ mod kalnia_glaze {
 mod noto_color_emoji {
     use std::collections::BTreeSet;
 
-    use opentype::tables::color_glyphs::{ClipBox, ColorGlyphs, Paint};
+    use opentype::tables::color_glyphs::{ClipBox, Paint, Table as ColorGlyphs};
     use opentype::value::Read;
 
     #[test]

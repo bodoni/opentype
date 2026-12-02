@@ -1,5 +1,5 @@
 mod noto_color_emoji {
-    use opentype::tables::color_palettes::{ColorPalettes, Header};
+    use opentype::tables::color_palettes::{Header, Table as ColorPalettes};
     use opentype::value::Read;
 
     #[test]
@@ -44,7 +44,7 @@ mod noto_color_emoji {
 }
 
 mod kalnia_glaze {
-    use opentype::tables::color_palettes::ColorPalettes;
+    use opentype::tables::ColorPalettes;
     use opentype::value::Read;
 
     #[test]

@@ -28,7 +28,7 @@ macro_rules! field(
 table! {
     @position
     /// A glyph definition.
-    pub GlyphDefinition {
+    pub Table {
         header (Header),
 
         glyph_class (Option<Class>) |this, tape, position| {

@@ -1,5 +1,5 @@
 mod londrina_solid {
-    use opentype::tables::glyph_substitution::GlyphSubstitution;
+    use opentype::tables::GlyphSubstitution;
     use opentype::value::Read;
 
     #[test]
@@ -12,7 +12,7 @@ mod londrina_solid {
 
 mod source_serif {
     use opentype::layout::{Language, Script};
-    use opentype::tables::glyph_substitution::{GlyphSubstitution, Type, substitution};
+    use opentype::tables::glyph_substitution::{Table as GlyphSubstitution, Type, substitution};
     use opentype::value::Read;
 
     #[test]

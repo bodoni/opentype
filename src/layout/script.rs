@@ -1,7 +1,5 @@
 //! The script list.
 
-use truetype::Tag;
-
 use crate::layout::language;
 
 table! {
@@ -24,8 +22,8 @@ table! {
     /// A script header.
     #[derive(Copy)]
     pub Header { // ScriptRecord
-        tag    (Tag), // scriptTag
-        offset (u16), // scriptOffset
+        tag    (truetype::Tag), // scriptTag
+        offset (u16          ), // scriptOffset
     }
 }
 
@@ -52,7 +50,7 @@ table! {
 
 impl Records {
     /// Return the record of a script if present.
-    pub fn get<T: Into<Tag>>(&self, tag: T) -> Option<&Record> {
+    pub fn get<T: Into<truetype::Tag>>(&self, tag: T) -> Option<&Record> {
         let tag = tag.into();
         self.headers
             .iter()
@@ -64,7 +62,7 @@ impl Records {
 
 impl Record {
     /// Return the record of a language if present.
-    pub fn get<T: Into<Tag>>(&self, tag: T) -> Option<&language::Record> {
+    pub fn get<T: Into<truetype::Tag>>(&self, tag: T) -> Option<&language::Record> {
         let tag = tag.into();
         self.language_headers
             .iter()
@@ -76,17 +74,17 @@ impl Record {
 
 macro_rules! implement {
     ($($tag:literal => $name:literal => $variant:ident,)*) => (
-        /// A script.
+        /// A script tag.
         #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-        pub enum Script {
+        pub enum Tag {
             $(#[doc = $name] $variant,)*
-            Other(Tag),
+            Other(truetype::Tag),
         }
 
-        impl Script {
+        impl Tag {
             /// Create an instance from a tag.
             #[allow(unreachable_patterns)]
-            pub fn from_tag(tag: &Tag) -> Self {
+            pub fn from_tag(tag: &truetype::Tag) -> Self {
                 match &**tag {
                     $($tag => Self::$variant,)*
                     _ => Self::Other(tag.clone()),
@@ -102,11 +100,11 @@ macro_rules! implement {
             }
         }
 
-        impl From<Script> for Tag {
-            fn from(script: Script) -> Self {
+        impl From<Tag> for truetype::Tag {
+            fn from(script: Tag) -> Self {
                 match script {
-                    $(Script::$variant => Tag(*$tag),)*
-                    Script::Other(tag) => tag,
+                    $(Tag::$variant => truetype::Tag(*$tag),)*
+                    Tag::Other(tag) => tag,
                 }
             }
         }

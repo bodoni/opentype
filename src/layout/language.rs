@@ -1,12 +1,10 @@
 //! The language list.
 
-use truetype::Tag;
-
 table! {
     /// A language-system header.
     pub Header { // LangSysRecord
-        tag    (Tag), // langSysTag
-        offset (u16), // langSysOffset
+        tag    (truetype::Tag), // langSysTag
+        offset (u16          ), // langSysOffset
     }
 }
 
@@ -28,16 +26,16 @@ macro_rules! implement {
         $(#[$attribute:meta])*
         $tag:literal => $name:literal => $variant:ident => $codes:literal,
     )*) => (
-        /// A language system.
+        /// A language-system tag.
         #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-        pub enum Language {
+        pub enum Tag {
             $($(#[$attribute])* #[doc = $name] $variant,)*
-            Other(Tag),
+            Other(truetype::Tag),
         }
 
-        impl Language {
+        impl Tag {
             /// Create an instance from a tag.
-            pub fn from_tag(tag: &Tag) -> Self {
+            pub fn from_tag(tag: &truetype::Tag) -> Self {
                 match &**tag {
                     $($(#[$attribute])* $tag => Self::$variant,)*
                     _ => Self::Other(tag.clone()),
@@ -48,7 +46,7 @@ macro_rules! implement {
             pub fn codes(&self) -> impl Iterator<Item = &'static str> {
                 let filter = |code: &&str| !code.is_empty();
                 let value = match self {
-                    $($(#[$attribute])* Language::$variant => $codes,)*
+                    $($(#[$attribute])* Tag::$variant => $codes,)*
                     _ => "",
                 };
                 value.split(", ").filter(filter)
@@ -63,11 +61,11 @@ macro_rules! implement {
             }
         }
 
-        impl From<Language> for Tag {
-            fn from(language: Language) -> Self {
+        impl From<Tag> for truetype::Tag {
+            fn from(language: Tag) -> Self {
                 match language {
-                    $($(#[$attribute])* Language::$variant => Tag(*$tag),)*
-                    Language::Other(tag) => tag,
+                    $($(#[$attribute])* Tag::$variant => truetype::Tag(*$tag),)*
+                    Tag::Other(tag) => tag,
                 }
             }
         }
@@ -679,13 +677,11 @@ implement! {
 
 #[cfg(test)]
 mod tests {
-    use truetype::Tag;
-
-    use super::Language;
+    use super::Tag;
 
     #[test]
     fn codes() {
-        assert_eq!(Language::from_tag(&Tag(*b"IPPH")).codes().count(), 0);
-        assert_eq!(Language::from_tag(&Tag(*b"ATH ")).codes().count(), 43);
+        assert_eq!(Tag::from_tag(&truetype::Tag(*b"IPPH")).codes().count(), 0);
+        assert_eq!(Tag::from_tag(&truetype::Tag(*b"ATH ")).codes().count(), 43);
     }
 }

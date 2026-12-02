@@ -1,7 +1,5 @@
 //! The feature list.
 
-use truetype::Tag;
-
 table! {
     @position
     /// A feature list.
@@ -22,8 +20,8 @@ table! {
     /// A feature header.
     #[derive(Copy)]
     pub Header { // FeatureRecord
-        tag    (Tag), // featureTag
-        offset (u16), // featureOffset
+        tag    (truetype::Tag), // featureTag
+        offset (u16          ), // featureOffset
     }
 }
 
@@ -61,7 +59,7 @@ table! {
 
 impl Records {
     /// Return the record of a feature if present.
-    pub fn get<T: Into<Tag>>(&self, tag: T) -> Option<&Record> {
+    pub fn get<T: Into<truetype::Tag>>(&self, tag: T) -> Option<&Record> {
         let tag = tag.into();
         self.headers
             .iter()
@@ -73,16 +71,16 @@ impl Records {
 
 macro_rules! implement {
     ($($tag:literal => $name:literal => $variant:ident,)*) => (
-        /// A feature.
+        /// A feature tag.
         #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-        pub enum Feature {
+        pub enum Tag {
             $(#[doc = $name] $variant,)*
-            Other(Tag),
+            Other(truetype::Tag),
         }
 
-        impl Feature {
+        impl Tag {
             /// Create an instance from a tag.
-            pub fn from_tag(tag: &Tag) -> Self {
+            pub fn from_tag(tag: &truetype::Tag) -> Self {
                 match &**tag {
                     $($tag => Self::$variant,)*
                     _ => Self::Other(tag.clone()),
@@ -98,11 +96,11 @@ macro_rules! implement {
             }
         }
 
-        impl From<Feature> for Tag {
-            fn from(feature: Feature) -> Self {
+        impl From<Tag> for truetype::Tag {
+            fn from(feature: Tag) -> Self {
                 match feature {
-                    $(Feature::$variant => Tag(*$tag),)*
-                    Feature::Other(tag) => tag,
+                    $(Tag::$variant => truetype::Tag(*$tag),)*
+                    Tag::Other(tag) => tag,
                 }
             }
         }

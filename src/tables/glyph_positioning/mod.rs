@@ -3,6 +3,7 @@
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/gpos
 
 mod element;
+pub mod value;
 
 pub use element::*;
 
@@ -39,11 +40,11 @@ table! {
     @position
     /// A single adjustment in format 1.
     pub SingleAdjustment1 { // SinglePosFormat1
-        format          (u16  ), // posFormat
-        coverage_offset (u16  ), // coverageOffset
-        value_flags     (Flags), // valueFormat
+        format          (u16         ), // posFormat
+        coverage_offset (u16         ), // coverageOffset
+        value_flags     (value::Flags), // valueFormat
 
-        value (Single) |this, tape, position| { // valueRecord
+        value (value::Record) |this, tape, position| { // valueRecord
             tape.take_given((position, this.value_flags))
         },
 
@@ -57,12 +58,12 @@ table! {
     @position
     /// A single adjustment in format 2.
     pub SingleAdjustment2 { // SinglePosFormat2
-        format          (u16  ), // posFormat
-        coverage_offset (u16  ), // coverageOffset
-        value_flags     (Flags), // valueFormat
-        value_count     (u16  ), // valueCount
+        format          (u16         ), // posFormat
+        coverage_offset (u16         ), // coverageOffset
+        value_flags     (value::Flags), // valueFormat
+        value_count     (u16         ), // valueCount
 
-        values (Vec<Single>) |this, tape, position| { // valueRecords
+        values (Vec<value::Record>) |this, tape, position| { // valueRecords
             (0..this.value_count)
                 .map(|_| tape.take_given((position, this.value_flags)))
                 .collect()
@@ -87,11 +88,11 @@ table! {
     @position
     /// A pair adjustment in format 1.
     pub PairAdjustment1 { // PairPosFormat1
-        format          (u16  ), // posFormat
-        coverage_offset (u16  ), // coverageOffset
-        value1_flags    (Flags), // valueFormat1
-        value2_flags    (Flags), // valueFormat2
-        record_count    (u16  ), // pairSetCount
+        format          (u16         ), // posFormat
+        coverage_offset (u16         ), // coverageOffset
+        value1_flags    (value::Flags), // valueFormat1
+        value2_flags    (value::Flags), // valueFormat2
+        record_count    (u16         ), // pairSetCount
 
         record_offsets (Vec<u16>) |this, tape, _| { // pairSetOffsets
             tape.take_given(this.record_count as usize)
@@ -117,14 +118,14 @@ table! {
     @position
     /// A pair adjustment in format 2.
     pub PairAdjustment2 { // PairPosFormat2
-        format          (u16  ), // posFormat
-        coverage_offset (u16  ), // coverageOffset
-        value1_flags    (Flags), // valueFormat1
-        value2_flags    (Flags), // valueFormat2
-        class1_offset   (u16  ), // classDef1Offset
-        class2_offset   (u16  ), // classDef2Offset
-        class1_count    (u16  ), // class1Count
-        class2_count    (u16  ), // class2Count
+        format          (u16         ), // posFormat
+        coverage_offset (u16         ), // coverageOffset
+        value1_flags    (value::Flags), // valueFormat1
+        value2_flags    (value::Flags), // valueFormat2
+        class1_offset   (u16         ), // classDef1Offset
+        class2_offset   (u16         ), // classDef2Offset
+        class1_count    (u16         ), // class1Count
+        class2_count    (u16         ), // class2Count
 
         records (Vec<Pair2s>) |this, tape, position| { // class1Records
             (0..this.class1_count)

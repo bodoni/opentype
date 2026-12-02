@@ -2,6 +2,7 @@ use truetype::GlyphID;
 
 use crate::Result;
 use crate::layout::Correction;
+use crate::tables::glyph_positioning::value;
 
 /// An anchor.
 #[derive(Clone, Debug)]
@@ -163,8 +164,8 @@ table! {
     /// A value pair in format 1.
     pub Pair1 { // PairValueRecord
         glyph2_id (GlyphID       ), // secondGlyph
-        value1    (Option<Single>), // valueRecord1
-        value2    (Option<Single>), // valueRecord2
+        value1    (Option<value::Record>), // valueRecord1
+        value2    (Option<value::Record>), // valueRecord2
     }
 }
 
@@ -181,8 +182,8 @@ table! {
     @define
     /// A value pair in format 2.
     pub Pair2 { // Class2Record
-        value1 (Option<Single>), // valueRecord1
-        value2 (Option<Single>), // valueRecord2
+        value1 (Option<value::Record>), // valueRecord1
+        value2 (Option<value::Record>), // valueRecord2
     }
 }
 
@@ -191,41 +192,6 @@ table! {
     /// Value pairs in format 2.
     pub Pair2s { // Class1Record
         records (Vec<Pair2>), // class2Records
-    }
-}
-
-table! {
-    @define
-    /// A single value.
-    pub Single { // ValueRecord
-        x_placement                   (Option<i16>), // xPlacement
-        y_placement                   (Option<i16>), // yPlacement
-        x_advance                     (Option<i16>), // xAdvance
-        y_advance                     (Option<i16>), // yAdvance
-        x_placement_correction_offset (Option<u16>), // xPlaDeviceOffset
-        y_placement_correction_offset (Option<u16>), // yPlaDeviceOffset
-        x_advance_correction_offset   (Option<u16>), // xAdvDeviceOffset
-        y_advance_correction_offset   (Option<u16>), // yAdvDeviceOffset
-
-        x_placement_correction (Option<Correction>),
-        y_placement_correction (Option<Correction>),
-        x_advance_correction   (Option<Correction>),
-        y_advance_correction   (Option<Correction>),
-    }
-}
-
-flags! {
-    /// Adjustment flags.
-    pub Flags(u16) { // ValueFormat
-        0b0000_0000_0000_0001 => has_x_placement,
-        0b0000_0000_0000_0010 => has_y_placement,
-        0b0000_0000_0000_0100 => has_x_advance,
-        0b0000_0000_0000_1000 => has_y_advance,
-        0b0000_0000_0001_0000 => has_x_placement_correction,
-        0b0000_0000_0010_0000 => has_y_placement_correction,
-        0b0000_0000_0100_0000 => has_x_advance_correction,
-        0b0000_0000_1000_0000 => has_y_advance_correction,
-        0b1111_1111_0000_0000 => is_invalid,
     }
 }
 
@@ -375,7 +341,7 @@ impl crate::walue::Read<'static> for Mark2s {
 }
 
 impl crate::walue::Read<'static> for Pair1 {
-    type Parameter = (u64, Flags, Flags);
+    type Parameter = (u64, value::Flags, value::Flags);
 
     fn read<T: crate::tape::Read>(
         tape: &mut T,
@@ -398,7 +364,7 @@ impl crate::walue::Read<'static> for Pair1 {
 }
 
 impl crate::walue::Read<'static> for Pair1s {
-    type Parameter = (Flags, Flags);
+    type Parameter = (value::Flags, value::Flags);
 
     fn read<T: crate::tape::Read>(
         tape: &mut T,
@@ -414,7 +380,7 @@ impl crate::walue::Read<'static> for Pair1s {
 }
 
 impl crate::walue::Read<'static> for Pair2 {
-    type Parameter = (u64, Flags, Flags);
+    type Parameter = (u64, value::Flags, value::Flags);
 
     fn read<T: crate::tape::Read>(
         tape: &mut T,
@@ -436,7 +402,7 @@ impl crate::walue::Read<'static> for Pair2 {
 }
 
 impl crate::walue::Read<'static> for Pair2s {
-    type Parameter = (u64, u16, Flags, Flags);
+    type Parameter = (u64, u16, value::Flags, value::Flags);
 
     fn read<T: crate::tape::Read>(
         tape: &mut T,
@@ -466,60 +432,6 @@ impl crate::walue::Read<'static> for Connection {
             end_anchor_offset,
             start_anchor,
             end_anchor,
-        })
-    }
-}
-
-impl crate::walue::Read<'static> for Single {
-    type Parameter = (u64, Flags);
-
-    fn read<T: crate::tape::Read>(
-        tape: &mut T,
-        (position, flags): Self::Parameter,
-    ) -> Result<Self> {
-        macro_rules! take(
-            ($flag:ident) => (if flags.$flag() { Some(tape.take()?) } else { None });
-        );
-        let x_placement = take!(has_x_placement);
-        let y_placement = take!(has_y_placement);
-        let x_advance = take!(has_x_advance);
-        let y_advance = take!(has_y_advance);
-        let x_placement_correction_offset = take!(has_x_placement_correction);
-        let y_placement_correction_offset = take!(has_y_placement_correction);
-        let x_advance_correction_offset = take!(has_x_advance_correction);
-        let y_advance_correction_offset = take!(has_y_advance_correction);
-        let (
-            x_placement_correction,
-            y_placement_correction,
-            x_advance_correction,
-            y_advance_correction,
-        ) = tape.stay(|tape| {
-            macro_rules! take(
-                ($offset:ident) => (match $offset {
-                    Some(offset) => jump_take_maybe!(@unwrap tape, position, offset),
-                    _ => None,
-                });
-            );
-            Ok((
-                take!(x_placement_correction_offset),
-                take!(y_placement_correction_offset),
-                take!(x_advance_correction_offset),
-                take!(y_advance_correction_offset),
-            ))
-        })?;
-        Ok(Self {
-            x_placement,
-            y_placement,
-            x_advance,
-            y_advance,
-            x_placement_correction_offset,
-            y_placement_correction_offset,
-            x_advance_correction_offset,
-            y_advance_correction_offset,
-            x_placement_correction,
-            y_placement_correction,
-            x_advance_correction,
-            y_advance_correction,
         })
     }
 }

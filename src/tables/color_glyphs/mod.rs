@@ -21,8 +21,6 @@ use crate::Result;
 use crate::variations::index::Map;
 use crate::variations::item::Store;
 
-use self::paint::Paint;
-
 /// A color-glyphs table.
 ///
 /// The paints reachable from the glyph paints and the layer paints are keyed by their offsets from
@@ -42,7 +40,7 @@ pub struct Table {
     pub map: Option<Map>, // DeltaSetIndexMap
     pub variations: Option<Store>, // ItemVariationStore
 
-    pub paints: BTreeMap<u32, Paint>,
+    pub paints: BTreeMap<u32, paint::Record>,
 }
 
 /// The header of a color-glyphs table.
@@ -146,7 +144,7 @@ impl Table {
                     _ => continue,
                 };
                 match paint {
-                    Paint::LayerReference(value) => {
+                    paint::Record::LayerReference(value) => {
                         let start = value.layer_index as usize;
                         let end = start
                             .saturating_add(value.layer_count as usize)
@@ -159,10 +157,10 @@ impl Table {
                                 .filter_map(|offset| layer_paint_offset.checked_add(*offset)),
                         );
                     }
-                    Paint::Glyph(value) => {
+                    paint::Record::Glyph(value) => {
                         values.insert(value.glyph_id);
                     }
-                    Paint::GlyphReference(value) => {
+                    paint::Record::GlyphReference(value) => {
                         values.insert(value.glyph_id);
                         glyph_ids.push(value.glyph_id);
                     }
@@ -244,7 +242,7 @@ impl crate::value::Read for Table {
                 continue;
             }
             tape.jump(position + offset as u64)?;
-            let paint = tape.take::<Paint>()?;
+            let paint = tape.take::<paint::Record>()?;
             offsets.extend(
                 paint
                     .paint_offsets()
@@ -274,7 +272,6 @@ mod tests {
 
     use truetype::u24;
 
-    use super::paint::Paint;
     use super::{Header, Header1, Table, composite, glyph, glyph_paint, layer, layer_paint, paint};
     use crate::value::Read;
 
@@ -333,7 +330,7 @@ mod tests {
             paints: [
                 (
                     100,
-                    Paint::LayerReference(paint::LayerReference {
+                    paint::Record::LayerReference(paint::LayerReference {
                         format: 1,
                         layer_count: 2,
                         layer_index: 0,
@@ -341,7 +338,7 @@ mod tests {
                 ),
                 (
                     110,
-                    Paint::Glyph(paint::Glyph {
+                    paint::Record::Glyph(paint::Glyph {
                         format: 10,
                         paint_offset: u24(5),
                         glyph_id: 11,
@@ -349,14 +346,14 @@ mod tests {
                 ),
                 (
                     115,
-                    Paint::GlyphReference(paint::GlyphReference {
+                    paint::Record::GlyphReference(paint::GlyphReference {
                         format: 11,
                         glyph_id: 1,
                     }),
                 ),
                 (
                     300,
-                    Paint::Glyph(paint::Glyph {
+                    paint::Record::Glyph(paint::Glyph {
                         format: 10,
                         paint_offset: u24(10),
                         glyph_id: 10,
@@ -364,21 +361,21 @@ mod tests {
                 ),
                 (
                     310,
-                    Paint::Solid(paint::Solid {
+                    paint::Record::Solid(paint::Solid {
                         format: 2,
                         ..Default::default()
                     }),
                 ),
                 (
                     320,
-                    Paint::GlyphReference(paint::GlyphReference {
+                    paint::Record::GlyphReference(paint::GlyphReference {
                         format: 11,
                         glyph_id: 2,
                     }),
                 ),
                 (
                     330,
-                    Paint::Glyph(paint::Glyph {
+                    paint::Record::Glyph(paint::Glyph {
                         format: 10,
                         paint_offset: u24(0),
                         glyph_id: 15,
@@ -454,14 +451,14 @@ mod tests {
             [50, 56, 64]
         );
         match ok!(table.paints.get(&50)) {
-            Paint::Glyph(paint) => {
+            paint::Record::Glyph(paint) => {
                 assert_eq!(paint.paint_offset, u24(6));
                 assert_eq!(paint.glyph_id, 7);
             }
             _ => unreachable!(),
         }
         match ok!(table.paints.get(&56)) {
-            Paint::Composite(paint) => {
+            paint::Record::Composite(paint) => {
                 assert_eq!(paint.source_paint_offset, u24(8));
                 assert_eq!(paint.mode, composite::Mode::SourceOver);
                 assert_eq!(paint.backdrop_paint_offset, u24(0));
@@ -469,7 +466,7 @@ mod tests {
             _ => unreachable!(),
         }
         match ok!(table.paints.get(&64)) {
-            Paint::Solid(paint) => {
+            paint::Record::Solid(paint) => {
                 assert_eq!(paint.palette_index, 5);
                 assert_eq!(f32::from(paint.alpha), 1.0);
                 assert_eq!(paint.variation_index, None);

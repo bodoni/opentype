@@ -17,7 +17,7 @@ macro_rules! variation(
 
 /// A paint.
 #[derive(Clone, Debug)]
-pub enum Paint {
+pub enum Record {
     LayerReference(LayerReference),
     Solid(Solid),
     LinearGradient(LinearGradient),
@@ -313,7 +313,7 @@ table! {
     }
 }
 
-impl Paint {
+impl Record {
     /// Return the offsets of the nested paints relative to this one.
     pub(crate) fn paint_offsets(&self) -> [Option<u32>; 2] {
         match self {
@@ -342,7 +342,7 @@ impl Paint {
     }
 }
 
-impl crate::value::Read for Paint {
+impl crate::value::Read for Record {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<u8>()? {
             1 => Self::LayerReference(tape.take()?),

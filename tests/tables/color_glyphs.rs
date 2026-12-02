@@ -1,7 +1,7 @@
 mod kalnia_glaze {
     use std::collections::BTreeSet;
 
-    use opentype::tables::color_glyphs::paint::Paint;
+    use opentype::tables::color_glyphs::paint;
     use opentype::tables::color_glyphs::{Header, Table as ColorGlyphs};
     use opentype::value::Read;
 
@@ -43,7 +43,7 @@ mod kalnia_glaze {
         assert_eq!(record.glyph_id, 0);
         let offset = header.glyph_paint_offset + record.paint_offset;
         let paint = match ok!(table.paints.get(&offset)) {
-            Paint::Glyph(value) => value,
+            paint::Record::Glyph(value) => value,
             _ => unreachable!(),
         };
         assert_eq!(paint.glyph_id, 0);
@@ -51,7 +51,7 @@ mod kalnia_glaze {
 
         let (mut constant, mut variable, mut stop_count) = (0, 0, 0);
         for paint in table.paints.values() {
-            if let Paint::LinearGradient(value) = paint {
+            if let paint::Record::LinearGradient(value) = paint {
                 assert_eq!(
                     value.color_line.stops.len(),
                     value.color_line.stop_count as usize,
@@ -78,7 +78,7 @@ mod noto_color_emoji {
 
     use opentype::tables::color_glyphs::Table as ColorGlyphs;
     use opentype::tables::color_glyphs::clip_box;
-    use opentype::tables::color_glyphs::paint::Paint;
+    use opentype::tables::color_glyphs::paint;
     use opentype::value::Read;
 
     #[test]
@@ -125,16 +125,16 @@ mod noto_color_emoji {
         let mut counts = [0; 10];
         for paint in table.paints.values() {
             let index = match paint {
-                Paint::LayerReference(_) => 0,
-                Paint::Solid(_) => 1,
-                Paint::LinearGradient(_) => 2,
-                Paint::RadialGradient(_) => 3,
-                Paint::Glyph(_) => 4,
-                Paint::Transform(_) => 5,
-                Paint::Translate(_) => 6,
-                Paint::Scale(_) => 7,
-                Paint::ScaleAroundCenter(_) => 8,
-                Paint::Composite(_) => 9,
+                paint::Record::LayerReference(_) => 0,
+                paint::Record::Solid(_) => 1,
+                paint::Record::LinearGradient(_) => 2,
+                paint::Record::RadialGradient(_) => 3,
+                paint::Record::Glyph(_) => 4,
+                paint::Record::Transform(_) => 5,
+                paint::Record::Translate(_) => 6,
+                paint::Record::Scale(_) => 7,
+                paint::Record::ScaleAroundCenter(_) => 8,
+                paint::Record::Composite(_) => 9,
                 _ => unreachable!(),
             };
             counts[index] += 1;

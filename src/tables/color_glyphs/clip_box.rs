@@ -1,0 +1,54 @@
+//! The clip boxes.
+
+use crate::Result;
+
+/// A clip box.
+#[derive(Clone, Copy, Debug)]
+pub enum ClipBox {
+    /// Format 1.
+    Format1(Format1),
+    /// Format 2.
+    Format2(Format2),
+}
+
+table! {
+    /// A clip box in format 1.
+    #[derive(Copy)]
+    pub Format1 { // ClipBoxFormat1
+        format (u8 ) = { 1 }, // format
+        min_x  (i16), // xMin
+        min_y  (i16), // yMin
+        max_x  (i16), // xMax
+        max_y  (i16), // yMax
+    }
+}
+
+table! {
+    /// A clip box in format 2.
+    #[derive(Copy)]
+    pub Format2 { // ClipBoxFormat2
+        format          (u8 ) = { 2 }, // format
+        min_x           (i16), // xMin
+        min_y           (i16), // yMin
+        max_x           (i16), // xMax
+        max_y           (i16), // yMax
+        variation_index (u32), // varIndexBase
+    }
+}
+
+impl Default for ClipBox {
+    #[inline]
+    fn default() -> Self {
+        ClipBox::Format1(Format1::default())
+    }
+}
+
+impl crate::value::Read for ClipBox {
+    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
+        Ok(match tape.peek::<u8>()? {
+            1 => Self::Format1(tape.take()?),
+            2 => Self::Format2(tape.take()?),
+            value => raise!("found an unknown format of the clip box ({value})"),
+        })
+    }
+}

@@ -81,7 +81,7 @@ table! {
     }
 }
 
-/// The header of a glyph definition.
+/// The header of a glyph-definition table.
 #[derive(Clone, Debug)]
 pub enum Header {
     /// Version 1.0.
@@ -93,7 +93,7 @@ pub enum Header {
 }
 
 table! {
-    /// The header of a glyph definition of version 1.0.
+    /// The header of a glyph-definition table of version 1.0.
     #[derive(Copy)]
     pub Header1 {
         major_version      (u16) = { 1 }, // majorVersion
@@ -106,7 +106,7 @@ table! {
 }
 
 table! {
-    /// The header of a glyph definition of version 1.2.
+    /// The header of a glyph-definition table of version 1.2.
     #[derive(Copy)]
     pub Header12 {
         major_version      (u16) = { 1 }, // majorVersion
@@ -120,7 +120,7 @@ table! {
 }
 
 table! {
-    /// The header of a glyph definition of version 1.3.
+    /// The header of a glyph-definition table of version 1.3.
     #[derive(Copy)]
     pub Header13 {
         major_version      (u16) = { 1 }, // majorVersion

@@ -3,7 +3,7 @@
 use truetype::{GlyphID, q16, u24};
 
 use crate::Result;
-use crate::tables::color_glyphs::element::{Affine, ColorLine, CompositeMode};
+use crate::tables::color_glyphs::{affine, color_line, composite};
 
 macro_rules! variation(
     ($this:ident, $tape:ident, $format:literal) => (
@@ -79,7 +79,7 @@ table! {
             variation!(this, tape, 5)
         },
 
-        color_line (ColorLine) |this, tape, position| {
+        color_line (color_line::Record) |this, tape, position| {
             jump_take_given!(tape, position, this.color_line_offset.0, this.format == 5)
         },
     }
@@ -102,7 +102,7 @@ table! {
             variation!(this, tape, 7)
         },
 
-        color_line (ColorLine) |this, tape, position| {
+        color_line (color_line::Record) |this, tape, position| {
             jump_take_given!(tape, position, this.color_line_offset.0, this.format == 7)
         },
     }
@@ -123,7 +123,7 @@ table! {
             variation!(this, tape, 9)
         },
 
-        color_line (ColorLine) |this, tape, position| {
+        color_line (color_line::Record) |this, tape, position| {
             jump_take_given!(tape, position, this.color_line_offset.0, this.format == 9)
         },
     }
@@ -157,7 +157,7 @@ table! {
         paint_offset     (u24), // paintOffset
         transform_offset (u24), // transformOffset
 
-        transform (Affine) |this, tape, position| {
+        transform (affine::Record) |this, tape, position| {
             jump_take_given!(tape, position, this.transform_offset.0, this.format == 13)
         },
     }
@@ -306,10 +306,10 @@ table! {
     /// A paint compositing two other paints.
     #[derive(Copy)]
     pub Composite { // PaintComposite
-        format                (u8           ) = { 32 }, // format
-        source_paint_offset   (u24          ), // sourcePaintOffset
-        mode                  (CompositeMode), // compositeMode
-        backdrop_paint_offset (u24          ), // backdropPaintOffset
+        format                (u8             ) = { 32 }, // format
+        source_paint_offset   (u24            ), // sourcePaintOffset
+        mode                  (composite::Mode), // compositeMode
+        backdrop_paint_offset (u24            ), // backdropPaintOffset
     }
 }
 

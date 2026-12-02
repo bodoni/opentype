@@ -2,20 +2,26 @@
 //!
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/colr
 
+pub mod affine;
+pub mod clip;
+pub mod clip_box;
+pub mod color_line;
+pub mod composite;
+pub mod glyph;
+pub mod glyph_paint;
+pub mod layer;
+pub mod layer_paint;
 pub mod paint;
-
-mod element;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use truetype::{GlyphID, u24};
+use truetype::GlyphID;
 
 use crate::Result;
 use crate::variations::index::Map;
 use crate::variations::item::Store;
 
-pub use element::*;
-pub use paint::Paint;
+use self::paint::Paint;
 
 /// A color-glyphs table.
 ///
@@ -28,18 +34,18 @@ pub use paint::Paint;
 #[rustfmt::skip]
 pub struct Table {
     pub header: Header,
-    pub glyphs: Vec<Glyph>, // baseGlyphRecords
-    pub layers: Vec<Layer>, // layerRecords
-    pub glyph_paints: Option<GlyphPaints>, // BaseGlyphList
-    pub layer_paints: Option<LayerPaints>, // LayerList
-    pub clips: Option<Clips>, // ClipList
+    pub glyphs: Vec<glyph::Record>, // baseGlyphRecords
+    pub layers: Vec<layer::Record>, // layerRecords
+    pub glyph_paints: Option<glyph_paint::Records>, // BaseGlyphList
+    pub layer_paints: Option<layer_paint::Records>, // LayerList
+    pub clips: Option<clip::Records>, // ClipList
     pub map: Option<Map>, // DeltaSetIndexMap
     pub variations: Option<Store>, // ItemVariationStore
 
     pub paints: BTreeMap<u32, Paint>,
 }
 
-/// The header of a color table.
+/// The header of a color-glyphs table.
 #[derive(Clone, Debug)]
 pub enum Header {
     /// Version 0.
@@ -49,7 +55,7 @@ pub enum Header {
 }
 
 table! {
-    /// The header of a color table of version 0.
+    /// The header of a color-glyphs table of version 0.
     #[derive(Copy)]
     pub Header0 {
         version      (u16) = { 0 }, // version
@@ -61,7 +67,7 @@ table! {
 }
 
 table! {
-    /// The header of a color table of version 1.
+    /// The header of a color-glyphs table of version 1.
     #[derive(Copy)]
     pub Header1 {
         version            (u16) = { 1 }, // version
@@ -74,123 +80,6 @@ table! {
         clip_offset        (u32), // clipListOffset
         map_offset         (u32), // varIndexMapOffset
         variation_offset   (u32), // itemVariationStoreOffset
-    }
-}
-
-table! {
-    /// A glyph.
-    #[derive(Copy)]
-    pub Glyph { // BaseGlyph
-        glyph_id    (GlyphID), // glyphID
-        layer_index (u16    ), // firstLayerIndex
-        layer_count (u16    ), // numLayers
-    }
-}
-
-table! {
-    /// A layer.
-    #[derive(Copy)]
-    pub Layer { // Layer
-        glyph_id      (GlyphID), // glyphID
-        palette_index (u16    ), // paletteIndex
-    }
-}
-
-table! {
-    /// Glyph paints.
-    pub GlyphPaints { // BaseGlyphList
-        count (u32), // numBaseGlyphPaintRecords
-
-        records (Vec<GlyphPaint>) |this, tape| { // baseGlyphPaintRecords
-            (0..this.count).map(|_| tape.take()).collect()
-        },
-    }
-}
-
-table! {
-    /// A glyph paint.
-    #[derive(Copy)]
-    pub GlyphPaint { // BaseGlyphPaintRecord
-        glyph_id     (GlyphID), // glyphID
-        paint_offset (u32    ), // paintOffset
-    }
-}
-
-table! {
-    /// Layer paints.
-    pub LayerPaints { // LayerList
-        count (u32), // numLayers
-
-        offsets (Vec<u32>) |this, tape| { // paintOffsets
-            (0..this.count).map(|_| tape.take()).collect()
-        },
-    }
-}
-
-table! {
-    @position
-    /// Clips.
-    pub Clips { // ClipList
-        format (u8 ) = { 1 }, // format
-        count  (u32), // numClips
-
-        records (Vec<Clip>) |this, tape, position| { // clips
-            let mut values = (0..this.count)
-                .map(|_| tape.take())
-                .collect::<Result<Vec<Clip>>>()?;
-            for value in values.iter_mut() {
-                tape.jump(position + value.clip_box_offset.0 as u64)?;
-                value.clip_box = tape.take()?;
-            }
-            Ok(values)
-        },
-    }
-}
-
-table! {
-    @define
-    /// A clip.
-    #[derive(Copy)]
-    pub Clip { // Clip
-        start_glyph_id  (GlyphID), // startGlyphID
-        end_glyph_id    (GlyphID), // endGlyphID
-        clip_box_offset (u24    ), // clipBoxOffset
-
-        clip_box (ClipBox),
-    }
-}
-
-/// A clip box.
-#[derive(Clone, Copy, Debug)]
-pub enum ClipBox {
-    /// Format 1.
-    Format1(ClipBox1),
-    /// Format 2.
-    Format2(ClipBox2),
-}
-
-table! {
-    /// A clip box in format 1.
-    #[derive(Copy)]
-    pub ClipBox1 { // ClipBoxFormat1
-        format (u8 ) = { 1 }, // format
-        min_x  (i16), // xMin
-        min_y  (i16), // yMin
-        max_x  (i16), // xMax
-        max_y  (i16), // yMax
-    }
-}
-
-table! {
-    /// A clip box in format 2.
-    #[derive(Copy)]
-    pub ClipBox2 { // ClipBoxFormat2
-        format          (u8 ) = { 2 }, // format
-        min_x           (i16), // xMin
-        min_y           (i16), // yMin
-        max_x           (i16), // xMax
-        max_y           (i16), // yMax
-        variation_index (u32), // varIndexBase
     }
 }
 
@@ -349,7 +238,7 @@ impl crate::value::Read for Table {
         while let Some(offset) = offsets.pop() {
             let offset = match offset {
                 Some(offset) => offset,
-                _ => raise!("found a malformed paint in the color table"),
+                _ => raise!("found a malformed paint in the color-glyphs table"),
             };
             if table.paints.contains_key(&offset) {
                 continue;
@@ -374,35 +263,7 @@ impl crate::value::Read for Header {
         Ok(match tape.peek::<u16>()? {
             0 => Self::Version0(tape.take()?),
             1 => Self::Version1(tape.take()?),
-            value => raise!("found an unknown version of the color table ({value})"),
-        })
-    }
-}
-
-impl crate::value::Read for Clip {
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        Ok(Self {
-            start_glyph_id: tape.take()?,
-            end_glyph_id: tape.take()?,
-            clip_box_offset: tape.take()?,
-            clip_box: Default::default(),
-        })
-    }
-}
-
-impl Default for ClipBox {
-    #[inline]
-    fn default() -> Self {
-        ClipBox::Format1(ClipBox1::default())
-    }
-}
-
-impl crate::value::Read for ClipBox {
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        Ok(match tape.peek::<u8>()? {
-            1 => Self::Format1(tape.take()?),
-            2 => Self::Format2(tape.take()?),
-            value => raise!("found an unknown format of the clip box ({value})"),
+            value => raise!("found an unknown version of the color-glyphs table ({value})"),
         })
     }
 }
@@ -413,10 +274,8 @@ mod tests {
 
     use truetype::u24;
 
-    use super::{
-        CompositeMode, Glyph, GlyphPaint, GlyphPaints, Header, Header1, Layer, LayerPaints, Paint,
-        Table, paint,
-    };
+    use super::paint::Paint;
+    use super::{Header, Header1, Table, composite, glyph, glyph_paint, layer, layer_paint, paint};
     use crate::value::Read;
 
     macro_rules! ok(($result:expr) => ($result.unwrap()));
@@ -432,39 +291,39 @@ mod tests {
                 layer_paint_offset: 200,
                 ..Default::default()
             }),
-            glyphs: vec![Glyph {
+            glyphs: vec![glyph::Record {
                 glyph_id: 3,
                 layer_index: 1,
                 layer_count: 2,
             }],
             layers: vec![
-                Layer {
+                layer::Record {
                     glyph_id: 12,
                     palette_index: 0,
                 },
-                Layer {
+                layer::Record {
                     glyph_id: 13,
                     palette_index: 0,
                 },
-                Layer {
+                layer::Record {
                     glyph_id: 14,
                     palette_index: 1,
                 },
             ],
-            glyph_paints: Some(GlyphPaints {
+            glyph_paints: Some(glyph_paint::Records {
                 count: 2,
                 records: vec![
-                    GlyphPaint {
+                    glyph_paint::Record {
                         glyph_id: 1,
                         paint_offset: 0,
                     },
-                    GlyphPaint {
+                    glyph_paint::Record {
                         glyph_id: 2,
                         paint_offset: 10,
                     },
                 ],
             }),
-            layer_paints: Some(LayerPaints {
+            layer_paints: Some(layer_paint::Records {
                 count: 3,
                 offsets: vec![100, 120, 130],
             }),
@@ -604,7 +463,7 @@ mod tests {
         match ok!(table.paints.get(&56)) {
             Paint::Composite(paint) => {
                 assert_eq!(paint.source_paint_offset, u24(8));
-                assert_eq!(paint.mode, CompositeMode::SourceOver);
+                assert_eq!(paint.mode, composite::Mode::SourceOver);
                 assert_eq!(paint.backdrop_paint_offset, u24(0));
             }
             _ => unreachable!(),

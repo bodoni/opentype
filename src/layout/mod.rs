@@ -13,10 +13,10 @@ pub mod script;
 
 mod directory;
 
-pub use class::Class;
+pub use class::Record as Class;
 pub use context::{ChainedContext, Context};
 pub use correction::Record as Correction;
-pub use coverage::Coverage;
+pub use coverage::Record as Coverage;
 pub use directory::Directory;
 pub use feature::{Feature, Records as Features};
 pub use language::Language;

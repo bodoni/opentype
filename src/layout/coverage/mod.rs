@@ -1,21 +1,23 @@
 //! The glyph coverage.
 
+pub mod range;
+
 use truetype::GlyphID;
 
 use crate::Result;
 
-/// A coverage.
+/// A glyph coverage.
 #[derive(Clone, Debug)]
-pub enum Coverage {
+pub enum Record {
     /// Format 1.
-    Format1(Coverage1),
+    Format1(Format1),
     /// Format 2.
-    Format2(Coverage2),
+    Format2(Format2),
 }
 
 table! {
-    /// A coverage in format 1.
-    pub Coverage1 { // CoverageFormat1
+    /// A glyph coverage in format 1.
+    pub Format1 { // CoverageFormat1
         format      (u16), // coverageFormat
         glyph_count (u16), // glyphCount
 
@@ -26,41 +28,31 @@ table! {
 }
 
 table! {
-    /// A coverage in format 2.
-    pub Coverage2 { // CoverageFormat2
-        format       (u16), // coverageFormat
-        record_count (u16), // rangeCount
+    /// A glyph coverage in format 2.
+    pub Format2 { // CoverageFormat2
+        format      (u16), // coverageFormat
+        range_count (u16), // rangeCount
 
-        records (Vec<Record>) |this, tape| { // rangeRecords
-            tape.take_given(this.record_count as usize)
+        ranges (Vec<range::Record>) |this, tape| { // rangeRecords
+            tape.take_given(this.range_count as usize)
         },
     }
 }
 
-table! {
-    /// A coverage record.
-    #[derive(Copy)]
-    pub Record { // RangeRecord
-        start_glyph_id (GlyphID), // startGlyphID
-        end_glyph_id   (GlyphID), // endGlyphID
-        index          (u16    ), // startCoverageIndex
-    }
-}
-
-impl Coverage {
+impl Record {
     /// Return the coverage index of a glyph.
     pub fn get(&self, glyph_id: GlyphID) -> Option<u16> {
         match self {
-            Coverage::Format1(value) => value
+            Record::Format1(value) => value
                 .glyph_ids
                 .binary_search(&glyph_id)
                 .ok()
                 .and_then(|index| u16::try_from(index).ok()),
-            Coverage::Format2(value) => {
+            Record::Format2(value) => {
                 let index = value
-                    .records
+                    .ranges
                     .partition_point(|record| record.end_glyph_id < glyph_id);
-                match value.records.get(index) {
+                match value.ranges.get(index) {
                     Some(record) if record.start_glyph_id <= glyph_id => {
                         record.index.checked_add(glyph_id - record.start_glyph_id)
                     }
@@ -73,10 +65,10 @@ impl Coverage {
     /// Return the glyphs along with their coverage indices.
     pub fn iter(&self) -> impl Iterator<Item = (GlyphID, u16)> + '_ {
         let (one, two) = match self {
-            Coverage::Format1(value) => (Some(value.glyph_ids.iter().copied().zip(0..)), None),
-            Coverage::Format2(value) => (
+            Record::Format1(value) => (Some(value.glyph_ids.iter().copied().zip(0..)), None),
+            Record::Format2(value) => (
                 None,
-                Some(value.records.iter().flat_map(|&record| {
+                Some(value.ranges.iter().flat_map(|&record| {
                     (record.start_glyph_id..=record.end_glyph_id).filter_map(move |glyph_id| {
                         record
                             .index
@@ -90,18 +82,18 @@ impl Coverage {
     }
 }
 
-impl Default for Coverage {
+impl Default for Record {
     #[inline]
     fn default() -> Self {
-        Coverage::Format1(Coverage1::default())
+        Record::Format1(Format1::default())
     }
 }
 
-impl crate::value::Read for Coverage {
+impl crate::value::Read for Record {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<u16>()? {
-            1 => Coverage::Format1(tape.take()?),
-            2 => Coverage::Format2(tape.take()?),
+            1 => Record::Format1(tape.take()?),
+            2 => Record::Format2(tape.take()?),
             value => raise!("found an unknown format of the glyph coverage ({value})"),
         })
     }
@@ -109,11 +101,11 @@ impl crate::value::Read for Coverage {
 
 #[cfg(test)]
 mod tests {
-    use super::{Coverage, Coverage1, Coverage2, Record};
+    use super::{Format1, Format2, Record, range};
 
     #[test]
     fn format1() {
-        let coverage = Coverage::Format1(Coverage1 {
+        let coverage = Record::Format1(Format1 {
             format: 1,
             glyph_count: 3,
             glyph_ids: vec![3, 5, 8],
@@ -131,21 +123,21 @@ mod tests {
 
     #[test]
     fn format2() {
-        let coverage = Coverage::Format2(Coverage2 {
+        let coverage = Record::Format2(Format2 {
             format: 2,
-            record_count: 3,
-            records: vec![
-                Record {
+            range_count: 3,
+            ranges: vec![
+                range::Record {
                     start_glyph_id: 3,
                     end_glyph_id: 5,
                     index: 0,
                 },
-                Record {
+                range::Record {
                     start_glyph_id: 8,
                     end_glyph_id: 8,
                     index: 3,
                 },
-                Record {
+                range::Record {
                     start_glyph_id: 0xfffe,
                     end_glyph_id: 0xffff,
                     index: 4,

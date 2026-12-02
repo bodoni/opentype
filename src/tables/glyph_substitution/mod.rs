@@ -150,7 +150,7 @@ mod tests {
 
     use super::{Table, Type, alternate, ligature, sequence, substitution};
     use crate::layout::Coverage;
-    use crate::layout::coverage::Coverage1;
+    use crate::layout::coverage;
     use crate::layout::lookup::{Record, Records};
     use crate::walue::Read;
 
@@ -259,7 +259,7 @@ mod tests {
         assert_eq!(table.closure(&[13, 99].into()), [13, 23, 99].into());
 
         fn cover(glyph_ids: &[u16]) -> Coverage {
-            Coverage::Format1(Coverage1 {
+            Coverage::Format1(coverage::Format1 {
                 format: 1,
                 glyph_count: glyph_ids.len() as u16,
                 glyph_ids: glyph_ids.to_vec(),

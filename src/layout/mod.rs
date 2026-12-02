@@ -17,7 +17,7 @@ pub use class::Record as Class;
 pub use context::{ChainedRecord as ChainedContext, Record as Context};
 pub use correction::Record as Correction;
 pub use coverage::Record as Coverage;
-pub use directory::Directory;
+pub use directory::Table as Directory;
 pub use feature::{Records as Features, Tag as Feature};
 pub use language::Tag as Language;
 pub use lookup::Records as Lookups;

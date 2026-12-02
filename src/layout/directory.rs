@@ -5,7 +5,7 @@ use crate::layout::{feature, lookup, script};
 /// A layout directory.
 #[derive(Clone, Debug)]
 #[rustfmt::skip]
-pub struct Directory<T> {
+pub struct Table<T> {
     pub major_version: u16, // majorVersion
     pub minor_version: u16, // minorVersion
     pub script_offset: u16, // scriptListOffset
@@ -19,7 +19,7 @@ pub struct Directory<T> {
     pub variations: Option<Variations>,
 }
 
-impl<U> crate::value::Read for Directory<U>
+impl<U> crate::value::Read for Table<U>
 where
     U: crate::walue::Read<'static, Parameter = u16>,
 {
@@ -51,7 +51,7 @@ where
             jump_take_maybe!(@unwrap tape, position, lookup_offset).unwrap_or_default(),
         );
         let variations = jump_take_maybe!(@unwrap tape, position, variation_offset);
-        Ok(Directory {
+        Ok(Table {
             major_version,
             minor_version,
             script_offset,

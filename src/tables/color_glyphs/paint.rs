@@ -314,7 +314,7 @@ table! {
 }
 
 impl Record {
-    /// Return the offsets of the nested paints relative to this one.
+    // The offsets are relative to this paint.
     pub(crate) fn paint_offsets(&self) -> [Option<u32>; 2] {
         match self {
             Self::LayerReference(_)

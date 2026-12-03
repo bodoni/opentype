@@ -12,6 +12,8 @@ pub mod pair;
 pub mod positioning;
 pub mod value;
 
+use std::collections::BTreeSet;
+
 use crate::Result;
 use crate::layout::{Directory, context};
 
@@ -30,6 +32,17 @@ pub enum Type {
     ContextualPositioning(context::Record),
     ChainedContextualPositioning(context::ChainedRecord),
     ExtensionPositioning(positioning::Extension),
+}
+
+impl crate::layout::lookup::Type for Type {
+    fn lookup_indices(&self) -> BTreeSet<u16> {
+        match self {
+            Self::ContextualPositioning(table) => table.lookup_indices(),
+            Self::ChainedContextualPositioning(table) => table.lookup_indices(),
+            Self::ExtensionPositioning(table) => table.table.lookup_indices(),
+            _ => Default::default(),
+        }
+    }
 }
 
 impl crate::walue::Read<'static> for Type {

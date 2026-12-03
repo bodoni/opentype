@@ -98,6 +98,30 @@ mod source_serif {
     }
 
     #[test]
+    fn lookup_indices() {
+        use std::collections::BTreeSet;
+
+        use opentype::truetype::Tag;
+
+        let table: GlyphSubstitution = ok!(Read::read(&mut setup!(SourceSerifPro, "GSUB")));
+        let lookup_indices = |tags: &[&[u8; 4]]| {
+            let tags = tags.iter().map(|tag| Tag(**tag)).collect::<BTreeSet<_>>();
+            table.lookup_indices(&tags).into_iter().collect::<Vec<_>>()
+        };
+        let all = table
+            .features
+            .headers
+            .iter()
+            .map(|header| header.tag)
+            .collect::<BTreeSet<_>>();
+        assert_eq!(table.lookup_indices(&all), (0..19).collect());
+        // Lookup 18 is referred to by no feature.
+        assert_eq!(lookup_indices(&[]), [18]);
+        assert_eq!(lookup_indices(&[b"liga"]), [17, 18]);
+        assert_eq!(lookup_indices(&[b"frac"]), [4, 6, 7, 18]);
+    }
+
+    #[test]
     fn lookups() {
         let GlyphSubstitution { lookups, .. } =
             ok!(Read::read(&mut setup!(SourceSerifPro, "GSUB")));

@@ -1,5 +1,7 @@
 //! The lookup list.
 
+use std::collections::BTreeSet;
+
 use crate::Result;
 
 /// A lookup list.
@@ -23,6 +25,12 @@ pub struct Record<T> { // Lookup
     pub mark_filtering_set: Option<u16>, // markFilteringSet
 
     pub tables: Vec<T>,
+}
+
+/// A type of lookup.
+pub trait Type {
+    /// Return the indices of the lookups referred to.
+    fn lookup_indices(&self) -> BTreeSet<u16>;
 }
 
 flags! {

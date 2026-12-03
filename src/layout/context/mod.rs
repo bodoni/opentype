@@ -3,6 +3,8 @@
 pub mod action;
 pub mod rule;
 
+use std::collections::BTreeSet;
+
 use crate::Result;
 use crate::layout::{class, coverage};
 
@@ -198,6 +200,58 @@ table! {
         forward_coverages (Vec<coverage::Record>) |this, tape, position| {
             jump_take!(tape, position, this.forward_glyph_count, this.forward_coverage_offsets)
         },
+    }
+}
+
+impl Record {
+    /// Return the indices of the lookups referred to.
+    pub fn lookup_indices(&self) -> BTreeSet<u16> {
+        let actions = match self {
+            Self::Format1(table) => table
+                .rules
+                .iter()
+                .flat_map(|rules| rules.records.iter())
+                .flat_map(|rule| rule.actions.iter())
+                .collect::<Vec<_>>(),
+            Self::Format2(table) => table
+                .rules
+                .iter()
+                .flatten()
+                .flat_map(|rules| rules.records.iter())
+                .flat_map(|rule| rule.actions.iter())
+                .collect(),
+            Self::Format3(table) => table.actions.iter().collect(),
+        };
+        actions
+            .into_iter()
+            .map(|action| action.lookup_index)
+            .collect()
+    }
+}
+
+impl ChainedRecord {
+    /// Return the indices of the lookups referred to.
+    pub fn lookup_indices(&self) -> BTreeSet<u16> {
+        let actions = match self {
+            Self::Format1(table) => table
+                .rules
+                .iter()
+                .flat_map(|rules| rules.records.iter())
+                .flat_map(|rule| rule.actions.iter())
+                .collect::<Vec<_>>(),
+            Self::Format2(table) => table
+                .rules
+                .iter()
+                .flatten()
+                .flat_map(|rules| rules.records.iter())
+                .flat_map(|rule| rule.actions.iter())
+                .collect(),
+            Self::Format3(table) => table.actions.iter().collect(),
+        };
+        actions
+            .into_iter()
+            .map(|action| action.lookup_index)
+            .collect()
     }
 }
 

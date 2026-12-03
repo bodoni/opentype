@@ -1,8 +1,9 @@
 use std::io::Cursor;
 
 use super::{Table, Type, alternate, ligature, sequence, substitution};
-use crate::layout::coverage;
+use crate::layout::context::action;
 use crate::layout::lookup::{Record, Records};
+use crate::layout::{context, coverage, feature, language, script};
 use crate::walue::Read;
 
 macro_rules! ok(($result:expr) => ($result.unwrap()));
@@ -156,4 +157,104 @@ fn extension_substitution() {
         0, 1, 0, 2, 0, 10, 0, 11, // CoverageFormat1
     ];
     assert!(Type::read(&mut Cursor::new(data), 7).is_err());
+}
+
+#[test]
+fn lookup_indices() {
+    let single = || Type::SingleSubstitution(substitution::Single::Format1(Default::default()));
+    let tables = vec![
+        single(),
+        single(),
+        Type::ChainedContextualSubstitution(context::ChainedRecord::Format3(
+            context::ChainedFormat3 {
+                actions: vec![action::Record {
+                    position_index: 0,
+                    lookup_index: 3,
+                }],
+                ..Default::default()
+            },
+        )),
+        single(),
+        single(),
+        single(),
+    ];
+    let features = [
+        (b"calt", vec![2]),
+        (b"liga", vec![0]),
+        (b"smcp", vec![1, 3]),
+        (b"zzzz", vec![5]),
+    ];
+    let table = Table {
+        major_version: 1,
+        minor_version: 0,
+        script_offset: 0,
+        feature_offset: 0,
+        lookup_offset: 0,
+        variation_offset: 0,
+        scripts: script::Records {
+            count: 1,
+            headers: vec![script::Header {
+                tag: truetype::Tag(*b"DFLT"),
+                offset: 0,
+            }],
+            records: vec![script::Record {
+                default_language: Some(language::Record {
+                    required_feature_index: 3,
+                    feature_index_count: 3,
+                    feature_indices: vec![0, 1, 2],
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }],
+        },
+        features: feature::Records {
+            count: features.len() as u16,
+            headers: features
+                .iter()
+                .map(|(tag, _)| feature::Header {
+                    tag: truetype::Tag(**tag),
+                    offset: 0,
+                })
+                .collect(),
+            records: features
+                .iter()
+                .map(|(_, indices)| feature::Record {
+                    lookup_index_count: indices.len() as u16,
+                    lookup_indices: indices.clone(),
+                    ..Default::default()
+                })
+                .collect(),
+        },
+        lookups: Records {
+            count: tables.len() as u16,
+            offsets: vec![],
+            records: tables
+                .into_iter()
+                .map(|table| Record {
+                    r#type: 0,
+                    flags: Default::default(),
+                    table_count: 1,
+                    table_offsets: vec![],
+                    mark_filtering_set: None,
+                    tables: vec![table],
+                })
+                .collect(),
+        },
+        variations: None,
+    };
+    let lookup_indices = |tags: &[&[u8; 4]]| {
+        let tags = tags.iter().map(|tag| truetype::Tag(**tag)).collect();
+        table.lookup_indices(&tags).into_iter().collect::<Vec<_>>()
+    };
+
+    // Lookup 4 is referred to by no feature, and lookup 5 by the required feature.
+    assert_eq!(lookup_indices(&[]), [4, 5]);
+    assert_eq!(lookup_indices(&[b"liga"]), [0, 4, 5]);
+    // Lookup 3 is referred to by lookup 2.
+    assert_eq!(lookup_indices(&[b"calt"]), [2, 3, 4, 5]);
+    assert_eq!(lookup_indices(&[b"smcp"]), [1, 3, 4, 5]);
+    assert_eq!(
+        lookup_indices(&[b"calt", b"liga", b"smcp"]),
+        [0, 1, 2, 3, 4, 5],
+    );
 }

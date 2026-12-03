@@ -129,6 +129,17 @@ impl Type {
     }
 }
 
+impl crate::layout::lookup::Type for Type {
+    fn lookup_indices(&self) -> BTreeSet<u16> {
+        match self {
+            Self::ContextualSubstitution(table) => table.lookup_indices(),
+            Self::ChainedContextualSubstitution(table) => table.lookup_indices(),
+            Self::ExtensionSubstitution(table) => table.table.lookup_indices(),
+            _ => Default::default(),
+        }
+    }
+}
+
 impl crate::walue::Read<'static> for Type {
     type Parameter = u16;
 

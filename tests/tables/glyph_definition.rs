@@ -19,7 +19,7 @@ fn table() {
     }
     assert!(table.attachments.is_none());
     match &table.ligatures {
-        &Some(ref table) => assert_eq!(table.count, 0),
+        Some(table) => assert_eq!(table.count, 0),
         _ => unreachable!(),
     }
 }

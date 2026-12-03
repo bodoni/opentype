@@ -52,9 +52,7 @@ impl Fixture {
 
     pub fn offset(&self, table: &str) -> u64 {
         match *self {
-            Fixture::AdobeVFPrototypeCFF => match table {
-                _ => unreachable!(),
-            },
+            Fixture::AdobeVFPrototypeCFF => unreachable!(),
             Fixture::AdobeVFPrototypeTTF => match table {
                 "GPOS" => 137912,
                 "GSUB" => 136752,
@@ -77,9 +75,7 @@ impl Fixture {
                 "gvar" => 170396,
                 _ => unreachable!(),
             },
-            Fixture::KaushanScript => match table {
-                _ => unreachable!(),
-            },
+            Fixture::KaushanScript => unreachable!(),
             Fixture::LondrinaSolid => match table {
                 "GSUB" => 12236,
                 _ => unreachable!(),

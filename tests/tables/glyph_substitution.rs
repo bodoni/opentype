@@ -190,7 +190,7 @@ mod source_serif {
         let record = &lookups.records[17];
         assert_eq!(record.tables.len(), 1);
         match &record.tables[0] {
-            &Type::LigatureSubstitution(ref table) => {
+            Type::LigatureSubstitution(table) => {
                 assert_eq!(table.record_count, 1);
                 let table = &table.records[0];
                 assert_eq!(table.count, 3);

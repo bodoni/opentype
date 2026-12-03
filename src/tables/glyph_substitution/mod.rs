@@ -41,11 +41,35 @@ impl Directory<Type> {
     /// features, and contexts they are used in, and hence the result is a superset of what can
     /// actually be reached.
     pub fn closure(&self, glyph_ids: &BTreeSet<GlyphID>) -> BTreeSet<GlyphID> {
+        self.close(glyph_ids, |_| true)
+    }
+
+    /// Compute the closure of a set of glyphs given feature tags.
+    ///
+    /// The result is the same as the one of [`Self::closure`] except that only the lookups
+    /// given by [`Self::lookup_indices`] are applied.
+    pub fn closure_given(
+        &self,
+        glyph_ids: &BTreeSet<GlyphID>,
+        tags: &BTreeSet<truetype::Tag>,
+    ) -> BTreeSet<GlyphID> {
+        let lookup_indices = self.lookup_indices(tags);
+        self.close(glyph_ids, |index| lookup_indices.contains(&(index as u16)))
+    }
+
+    fn close<F: Fn(usize) -> bool>(
+        &self,
+        glyph_ids: &BTreeSet<GlyphID>,
+        filter: F,
+    ) -> BTreeSet<GlyphID> {
         let mut glyph_ids = glyph_ids.clone();
         let mut values = vec![];
         loop {
             let count = glyph_ids.len();
-            for record in self.lookups.records.iter() {
+            for (index, record) in self.lookups.records.iter().enumerate() {
+                if !filter(index) {
+                    continue;
+                }
                 for table in record.tables.iter() {
                     table.close(&glyph_ids, &mut values);
                     glyph_ids.extend(values.drain(..));

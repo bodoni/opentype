@@ -1,3 +1,48 @@
+mod adobe_vf_prototype {
+    use std::collections::BTreeSet;
+
+    use opentype::tables::GlyphSubstitution;
+    use opentype::value::Read;
+
+    #[test]
+    fn closure_given() {
+        let table: GlyphSubstitution = ok!(Read::read(&mut setup!(AdobeVFPrototypeTTF, "GSUB")));
+        let tags = BTreeSet::new();
+        // The lookup used only via feature variations is applied.
+        assert_eq!(table.closure_given(&[5].into(), &tags), [5, 312].into());
+        assert_eq!(table.closure_given(&[9].into(), &tags), [9].into());
+        let tags = table
+            .features
+            .headers
+            .iter()
+            .map(|header| header.tag)
+            .collect::<BTreeSet<_>>();
+        let glyph_ids = (0..100).collect::<BTreeSet<_>>();
+        assert_eq!(
+            table.closure_given(&glyph_ids, &tags),
+            table.closure(&glyph_ids),
+        );
+    }
+}
+
+mod gingham {
+    use std::collections::BTreeSet;
+
+    use opentype::tables::GlyphSubstitution;
+    use opentype::truetype::Tag;
+    use opentype::value::Read;
+
+    #[test]
+    fn closure_given() {
+        let table: GlyphSubstitution = ok!(Read::read(&mut setup!(Gingham, "GSUB")));
+        let tags = BTreeSet::new();
+        assert_eq!(table.closure_given(&[28].into(), &tags), [28].into());
+        let tags = BTreeSet::from([Tag(*b"ss01")]);
+        assert_eq!(table.closure_given(&[28].into(), &tags), [28, 54].into());
+        assert_eq!(table.closure(&[28].into()), [28, 54].into());
+    }
+}
+
 mod londrina_solid {
     use opentype::tables::GlyphSubstitution;
     use opentype::value::Read;

@@ -57,6 +57,7 @@ impl Fixture {
             },
             Fixture::AdobeVFPrototypeTTF => match table {
                 "GPOS" => 137912,
+                "GSUB" => 136752,
                 "fvar" => 41556,
                 "gvar" => 41960,
                 _ => unreachable!(),
@@ -66,6 +67,7 @@ impl Fixture {
                 _ => unreachable!(),
             },
             Fixture::Gingham => match table {
+                "GSUB" => 10268,
                 "gvar" => 10620,
                 _ => unreachable!(),
             },

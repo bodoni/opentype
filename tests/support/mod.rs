@@ -64,6 +64,7 @@ impl Fixture {
             Fixture::CrimsonText => match table {
                 "GDEF" => 94536,
                 "GPOS" => 94952,
+                "GSUB" => 105340,
                 _ => unreachable!(),
             },
             Fixture::Gingham => match table {
@@ -87,6 +88,7 @@ impl Fixture {
             Fixture::NotoColorEmoji => match table {
                 "COLR" => 458792,
                 "CPAL" => 10976,
+                "GSUB" => 34572,
                 _ => unreachable!(),
             },
             Fixture::OpenSans => match table {
@@ -100,6 +102,27 @@ impl Fixture {
             },
         }
     }
+}
+
+// Read a table of a fixture, write it, check that it reads back equivalent to the original one,
+// ignoring offsets, and check that writing it again gives the same.
+pub fn round_trip<T>(fixture: Fixture, table: &str)
+where
+    T: opentype::value::Read + opentype::value::Write + std::fmt::Debug,
+{
+    use std::io::Cursor;
+
+    let one: T = ok!(opentype::value::Read::read(&mut setup(
+        fixture,
+        Some(table)
+    )));
+    let data = ok!(opentype::value::Write::to_bytes(&one));
+    let other: T = ok!(opentype::value::Read::read(&mut Cursor::new(&data)));
+    assert_eq!(ok!(opentype::value::Write::to_bytes(&other)), data);
+    assert_eq!(
+        strip_offsets(&format!("{other:?}")),
+        strip_offsets(&format!("{one:?}")),
+    );
 }
 
 pub fn setup(fixture: Fixture, table: Option<&str>) -> File {

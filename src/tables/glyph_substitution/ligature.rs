@@ -2,7 +2,10 @@
 
 use truetype::GlyphID;
 
+use crate::Result;
+
 table! {
+    @write
     /// A ligature record.
     pub Record { // Ligature
         glyph_id    (GlyphID), // ligatureGlyph
@@ -30,5 +33,12 @@ table! {
         records (Vec<Record>) |this, tape, position| {
             jump_take!(tape, position, this.count, this.offsets)
         },
+    }
+}
+
+impl crate::value::Write for Records {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        crate::offset::list(tape, &self.records.iter().map(Some).collect::<Vec<_>>())
     }
 }

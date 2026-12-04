@@ -193,3 +193,120 @@ impl crate::value::Read for Extension {
         })
     }
 }
+
+impl crate::value::Write for Single {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        match self {
+            Self::Format1(value) => tape.give(value),
+            Self::Format2(value) => tape.give(value),
+        }
+    }
+}
+
+impl crate::value::Write for Single1 {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The coverage follows the fields, and its offset is computed.
+        tape.give(&self.format)?;
+        tape.give(&6u16)?;
+        tape.give(&self.delta_glyph_id)?;
+        tape.give(&self.coverage)
+    }
+}
+
+impl crate::value::Write for Single2 {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The count and the offset are computed, and the coverage follows the substitutes.
+        tape.give(&self.format)?;
+        tape.give(&crate::offset::narrow(6 + 2 * self.glyph_ids.len())?)?;
+        tape.give(&crate::offset::narrow(self.glyph_ids.len())?)?;
+        tape.give(&*self.glyph_ids)?;
+        tape.give(&self.coverage)
+    }
+}
+
+impl crate::value::Write for Multiple {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        give_records(tape, self.format, &self.coverage, &self.records)
+    }
+}
+
+impl crate::value::Write for Alternate {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        give_records(tape, self.format, &self.coverage, &self.records)
+    }
+}
+
+impl crate::value::Write for Ligature {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        give_records(tape, self.format, &self.coverage, &self.records)
+    }
+}
+
+impl crate::value::Write for Extension {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The table follows the fields, and its offset is computed.
+        tape.give(&self.format)?;
+        tape.give(&self.r#type)?;
+        tape.give(&8u32)?;
+        tape.give(&*self.table)
+    }
+}
+
+impl crate::value::Write for ReverseChainedContextual {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The counts and the offsets are computed, and the coverage, the backward coverages, and
+        // the forward coverages follow the substitutes in this order.
+        let (backward, forward) = (self.backward_coverages.len(), self.forward_coverages.len());
+        let mut chunks = vec![crate::value::Write::to_bytes(&self.coverage)?];
+        chunks.extend(crate::offset::serialize(&self.backward_coverages)?);
+        chunks.extend(crate::offset::serialize(&self.forward_coverages)?);
+        let start = 10 + 2 * (backward + forward) + 2 * self.glyph_ids.len();
+        let (offsets, chunks) = crate::offset::arrange(start, chunks);
+        tape.give(&self.format)?;
+        tape.give(&crate::offset::narrow(offsets[0])?)?;
+        tape.give(&crate::offset::narrow(backward)?)?;
+        for offset in &offsets[1..(1 + backward)] {
+            tape.give(&crate::offset::narrow(*offset)?)?;
+        }
+        tape.give(&crate::offset::narrow(forward)?)?;
+        for offset in &offsets[(1 + backward)..] {
+            tape.give(&crate::offset::narrow(*offset)?)?;
+        }
+        tape.give(&crate::offset::narrow(self.glyph_ids.len())?)?;
+        tape.give(&*self.glyph_ids)?;
+        for chunk in chunks {
+            tape.give_bytes(&chunk)?;
+        }
+        Ok(())
+    }
+}
+
+// Write a substitution given its format, its coverage, and its records, which follow the offsets
+// in this order with the count and the offsets computed.
+fn give_records<T, U>(
+    tape: &mut T,
+    format: u16,
+    coverage: &coverage::Record,
+    records: &[U],
+) -> Result<()>
+where
+    T: crate::tape::Write,
+    U: crate::value::Write,
+{
+    let mut chunks = vec![crate::value::Write::to_bytes(coverage)?];
+    chunks.extend(crate::offset::serialize(records)?);
+    let (offsets, chunks) = crate::offset::arrange(6 + 2 * records.len(), chunks);
+    tape.give(&format)?;
+    tape.give(&crate::offset::narrow(offsets[0])?)?;
+    tape.give(&crate::offset::narrow(records.len())?)?;
+    for offset in &offsets[1..] {
+        tape.give(&crate::offset::narrow(*offset)?)?;
+    }
+    for chunk in chunks {
+        tape.give_bytes(&chunk)?;
+    }
+    Ok(())
+}

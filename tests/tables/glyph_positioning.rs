@@ -16,7 +16,10 @@ mod adobe_vf_prototype {
 
     #[test]
     fn write() {
-        super::round_trip(crate::support::Fixture::AdobeVFPrototypeTTF);
+        crate::support::round_trip::<GlyphPositioning>(
+            crate::support::Fixture::AdobeVFPrototypeTTF,
+            "GPOS",
+        );
     }
 }
 
@@ -37,7 +40,10 @@ mod crimson_text {
 
     #[test]
     fn write() {
-        super::round_trip(crate::support::Fixture::CrimsonText);
+        crate::support::round_trip::<GlyphPositioning>(
+            crate::support::Fixture::CrimsonText,
+            "GPOS",
+        );
     }
 }
 
@@ -126,29 +132,9 @@ mod source_serif {
 
     #[test]
     fn write() {
-        super::round_trip(crate::support::Fixture::SourceSerifPro);
+        crate::support::round_trip::<GlyphPositioning>(
+            crate::support::Fixture::SourceSerifPro,
+            "GPOS",
+        );
     }
-}
-
-// Write a table, check that it reads back equivalent to the original one, and check that writing
-// it again gives the same.
-fn round_trip(fixture: crate::support::Fixture) {
-    use std::io::Cursor;
-
-    use opentype::tables::GlyphPositioning;
-    use opentype::value::{Read, Write};
-
-    use crate::support::strip_offsets;
-
-    let table: GlyphPositioning = ok!(Read::read(&mut crate::support::setup(
-        fixture,
-        Some("GPOS")
-    )));
-    let data = ok!(table.to_bytes());
-    let other: GlyphPositioning = ok!(Read::read(&mut Cursor::new(&data)));
-    assert_eq!(ok!(other.to_bytes()), data);
-    assert_eq!(
-        strip_offsets(&format!("{other:?}")),
-        strip_offsets(&format!("{table:?}")),
-    );
 }

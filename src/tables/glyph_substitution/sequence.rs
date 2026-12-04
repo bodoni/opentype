@@ -3,6 +3,7 @@
 use truetype::GlyphID;
 
 table! {
+    @write
     /// A sequence of substitutes.
     pub Record { // Sequence
         glyph_count (u16), // glyphCount

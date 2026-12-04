@@ -3,6 +3,7 @@
 use truetype::GlyphID;
 
 table! {
+    @write
     /// A set of alternates.
     pub Record { // AlternateSet
         glyph_count (u16), // glyphCount

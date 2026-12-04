@@ -171,6 +171,21 @@ impl crate::layout::lookup::Type for Type {
     }
 }
 
+impl crate::value::Write for Type {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        match self {
+            Self::SingleSubstitution(value) => tape.give(value),
+            Self::MultipleSubstitution(value) => tape.give(value),
+            Self::AlternateSubstitution(value) => tape.give(value),
+            Self::LigatureSubstitution(value) => tape.give(value),
+            Self::ContextualSubstitution(value) => tape.give(value),
+            Self::ChainedContextualSubstitution(value) => tape.give(value),
+            Self::ExtensionSubstitution(value) => tape.give(value),
+            Self::ReverseChainedContextualSubstitution(value) => tape.give(value),
+        }
+    }
+}
+
 impl crate::walue::Read<'static> for Type {
     type Parameter = u16;
 

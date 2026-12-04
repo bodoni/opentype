@@ -23,6 +23,24 @@ mod adobe_vf_prototype {
             table.closure(&glyph_ids),
         );
     }
+
+    #[test]
+    fn write() {
+        crate::support::round_trip::<opentype::tables::GlyphSubstitution>(
+            crate::support::Fixture::AdobeVFPrototypeTTF,
+            "GSUB",
+        );
+    }
+}
+
+mod crimson_text {
+    #[test]
+    fn write() {
+        crate::support::round_trip::<opentype::tables::GlyphSubstitution>(
+            crate::support::Fixture::CrimsonText,
+            "GSUB",
+        );
+    }
 }
 
 mod gingham {
@@ -41,6 +59,14 @@ mod gingham {
         assert_eq!(table.closure_given(&[28].into(), &tags), [28, 54].into());
         assert_eq!(table.closure(&[28].into()), [28, 54].into());
     }
+
+    #[test]
+    fn write() {
+        crate::support::round_trip::<opentype::tables::GlyphSubstitution>(
+            crate::support::Fixture::Gingham,
+            "GSUB",
+        );
+    }
 }
 
 mod londrina_solid {
@@ -52,6 +78,16 @@ mod londrina_solid {
     fn scripts() {
         let GlyphSubstitution { scripts, .. } = ok!(Read::read(&mut setup!(LondrinaSolid, "GSUB")));
         assert!(scripts.headers.is_empty());
+    }
+}
+
+mod noto_color_emoji {
+    #[test]
+    fn write() {
+        crate::support::round_trip::<opentype::tables::GlyphSubstitution>(
+            crate::support::Fixture::NotoColorEmoji,
+            "GSUB",
+        );
     }
 }
 
@@ -231,5 +267,13 @@ mod source_serif {
         let record = &scripts.records[1];
         assert_eq!(record.language_count, 3);
         assert!(record.get(Language::Turkish).is_some());
+    }
+
+    #[test]
+    fn write() {
+        crate::support::round_trip::<opentype::tables::GlyphSubstitution>(
+            crate::support::Fixture::SourceSerifPro,
+            "GSUB",
+        );
     }
 }

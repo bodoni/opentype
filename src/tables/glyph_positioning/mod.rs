@@ -43,6 +43,13 @@ impl crate::layout::lookup::Type for Type {
             _ => Default::default(),
         }
     }
+
+    fn extension(&self) -> Option<(u16, &Self)> {
+        match self {
+            Self::ExtensionPositioning(table) => Some((table.r#type, &table.table)),
+            _ => None,
+        }
+    }
 }
 
 impl crate::walue::Read<'static> for Type {
@@ -61,6 +68,22 @@ impl crate::walue::Read<'static> for Type {
             9 => Self::ExtensionPositioning(tape.take()?),
             value => raise!("found an unknown type of glyph positioning ({value})"),
         })
+    }
+}
+
+impl crate::value::Write for Type {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        match self {
+            Self::SingleAdjustment(value) => tape.give(value),
+            Self::PairAdjustment(value) => tape.give(value),
+            Self::CursiveAttachment(value) => tape.give(value),
+            Self::MarkToBaseAttachment(value) => tape.give(value),
+            Self::MarkToLigatureAttachment(value) => tape.give(value),
+            Self::MarkToMarkAttachment(value) => tape.give(value),
+            Self::ContextualPositioning(value) => tape.give(value),
+            Self::ChainedContextualPositioning(value) => tape.give(value),
+            Self::ExtensionPositioning(value) => tape.give(value),
+        }
     }
 }
 

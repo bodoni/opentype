@@ -51,3 +51,15 @@ impl crate::walue::Read<'static> for Records {
         Ok(Self { count, records })
     }
 }
+
+impl crate::value::Write for Records {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        let records = self
+            .records
+            .iter()
+            .map(|record| &record.anchors[..])
+            .collect::<Vec<_>>();
+        anchor::give_records(tape, &records)
+    }
+}

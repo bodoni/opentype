@@ -115,3 +115,41 @@ impl crate::walue::Read<'static> for Records2 {
         Ok(Self { records })
     }
 }
+
+impl crate::walue::Write<'static> for Records1 {
+    type Parameter = (value::Flags, value::Flags);
+
+    fn write<T: crate::tape::Write>(
+        &self,
+        tape: &mut T,
+        (value1_flags, value2_flags): Self::Parameter,
+    ) -> Result<()> {
+        // The count and the offsets of the corrections are computed, and the corrections follow
+        // the records, being relative to the start of the count.
+        let size = 2 + value::size(value1_flags) + value::size(value2_flags);
+        let values = self
+            .records
+            .iter()
+            .flat_map(|record| {
+                [
+                    (record.value1.as_ref(), value1_flags),
+                    (record.value2.as_ref(), value2_flags),
+                ]
+            })
+            .collect::<Vec<_>>();
+        let value::Placement {
+            values,
+            corrections,
+        } = value::place(&values, 2 + size * self.records.len())?;
+        tape.give(&crate::offset::narrow(self.records.len())?)?;
+        for (record, values) in self.records.iter().zip(values.chunks(2)) {
+            tape.give(&record.glyph2_id)?;
+            tape.give_bytes(&values[0])?;
+            tape.give_bytes(&values[1])?;
+        }
+        for correction in corrections {
+            tape.give_bytes(&correction)?;
+        }
+        Ok(())
+    }
+}

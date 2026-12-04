@@ -109,3 +109,40 @@ pub fn setup(fixture: Fixture, table: Option<&str>) -> File {
     )));
     file
 }
+
+// Remove the fields with offsets from a debug representation, which differ legitimately between
+// tables that are otherwise equivalent.
+pub fn strip_offsets(text: &str) -> String {
+    let mut result = String::new();
+    let mut rest = text;
+    while let Some(index) = rest.find(": ") {
+        let (head, tail) = rest.split_at(index);
+        let start = head
+            .rfind(|character: char| !(character.is_alphanumeric() || character == '_'))
+            .map(|index| index + 1)
+            .unwrap_or(0);
+        if head[start..].contains("offset") {
+            result.push_str(&head[..start]);
+            let mut depth = 0;
+            let mut end = tail.len();
+            for (index, character) in tail[2..].char_indices() {
+                match character {
+                    '(' | '[' | '{' => depth += 1,
+                    ')' | ']' | '}' if depth > 0 => depth -= 1,
+                    ',' | '}' if depth == 0 => {
+                        end = index + 2;
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            rest = tail[end..].strip_prefix(", ").unwrap_or(&tail[end..]);
+        } else {
+            result.push_str(head);
+            result.push_str(": ");
+            rest = &tail[2..];
+        }
+    }
+    result.push_str(rest);
+    result
+}

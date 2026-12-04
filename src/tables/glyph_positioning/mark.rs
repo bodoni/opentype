@@ -94,3 +94,37 @@ impl crate::walue::Read<'static> for Records2 {
         Ok(Self { count, records })
     }
 }
+
+impl crate::value::Write for Records1 {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The count and the offsets are computed, and the anchors follow the records, with
+        // identical ones placed once.
+        let anchors = self
+            .records
+            .iter()
+            .map(|record| crate::value::Write::to_bytes(&record.anchor))
+            .collect::<Result<Vec<_>>>()?;
+        let (offsets, anchors) = crate::offset::arrange(2 + 4 * self.records.len(), anchors);
+        tape.give(&crate::offset::narrow(self.records.len())?)?;
+        for (record, offset) in self.records.iter().zip(offsets) {
+            tape.give(&record.class_id)?;
+            tape.give(&crate::offset::narrow(offset)?)?;
+        }
+        for anchor in anchors {
+            tape.give_bytes(&anchor)?;
+        }
+        Ok(())
+    }
+}
+
+impl crate::value::Write for Records2 {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        let records = self
+            .records
+            .iter()
+            .map(|record| &record.anchors[..])
+            .collect::<Vec<_>>();
+        anchor::give_records(tape, &records)
+    }
+}

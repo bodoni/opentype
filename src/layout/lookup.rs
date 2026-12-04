@@ -31,6 +31,11 @@ pub struct Record<T> { // Lookup
 pub trait Type {
     /// Return the indices of the lookups referred to.
     fn lookup_indices(&self) -> BTreeSet<u16>;
+
+    /// Return the type and the table of an extension if it is one.
+    fn extension(&self) -> Option<(u16, &Self)> {
+        None
+    }
 }
 
 flags! {
@@ -97,5 +102,60 @@ where
             mark_filtering_set,
             tables,
         })
+    }
+}
+
+impl<U: crate::value::Write> crate::value::Write for Records<U> {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The count and the offsets are computed, and the records follow the offsets.
+        let records = self
+            .records
+            .iter()
+            .map(crate::value::Write::to_bytes)
+            .collect::<Result<Vec<_>>>()?;
+        let (offsets, records) = crate::offset::arrange(2 + 2 * records.len(), records);
+        tape.give(&crate::offset::narrow(offsets.len())?)?;
+        for offset in offsets {
+            tape.give(&crate::offset::narrow(offset)?)?;
+        }
+        for record in records {
+            tape.give_bytes(&record)?;
+        }
+        Ok(())
+    }
+}
+
+impl<U: crate::value::Write> crate::value::Write for Record<U> {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The count and the offsets are computed, and the tables follow the offsets.
+        let tables = self
+            .tables
+            .iter()
+            .map(crate::value::Write::to_bytes)
+            .collect::<Result<Vec<_>>>()?;
+        let start = 6
+            + 2 * tables.len()
+            + if self.flags.has_mark_filtering() {
+                2
+            } else {
+                0
+            };
+        let (offsets, tables) = crate::offset::arrange(start, tables);
+        tape.give(&self.r#type)?;
+        tape.give(&self.flags)?;
+        tape.give(&crate::offset::narrow(offsets.len())?)?;
+        for offset in offsets {
+            tape.give(&crate::offset::narrow(offset)?)?;
+        }
+        if self.flags.has_mark_filtering() {
+            match self.mark_filtering_set {
+                Some(value) => tape.give(&value)?,
+                _ => raise!("found no mark-filtering set in a lookup"),
+            }
+        }
+        for table in tables {
+            tape.give_bytes(&table)?;
+        }
+        Ok(())
     }
 }

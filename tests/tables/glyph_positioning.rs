@@ -13,6 +13,11 @@ mod adobe_vf_prototype {
             .collect::<Vec<_>>();
         assert_eq!(tags, tags![b"kern", b"size"]);
     }
+
+    #[test]
+    fn write() {
+        super::round_trip(crate::support::Fixture::AdobeVFPrototypeTTF);
+    }
 }
 
 mod crimson_text {
@@ -28,6 +33,11 @@ mod crimson_text {
             .map(|header| header.tag)
             .collect::<Vec<_>>();
         assert_eq!(tags, tags![b"kern", b"mark", b"mkmk"]);
+    }
+
+    #[test]
+    fn write() {
+        super::round_trip(crate::support::Fixture::CrimsonText);
     }
 }
 
@@ -113,4 +123,32 @@ mod source_serif {
         assert_eq!(record.language_count, 3);
         assert!(record.get(Language::Turkish).is_some());
     }
+
+    #[test]
+    fn write() {
+        super::round_trip(crate::support::Fixture::SourceSerifPro);
+    }
+}
+
+// Write a table, check that it reads back equivalent to the original one, and check that writing
+// it again gives the same.
+fn round_trip(fixture: crate::support::Fixture) {
+    use std::io::Cursor;
+
+    use opentype::tables::GlyphPositioning;
+    use opentype::value::{Read, Write};
+
+    use crate::support::strip_offsets;
+
+    let table: GlyphPositioning = ok!(Read::read(&mut crate::support::setup(
+        fixture,
+        Some("GPOS")
+    )));
+    let data = ok!(table.to_bytes());
+    let other: GlyphPositioning = ok!(Read::read(&mut Cursor::new(&data)));
+    assert_eq!(ok!(other.to_bytes()), data);
+    assert_eq!(
+        strip_offsets(&format!("{other:?}")),
+        strip_offsets(&format!("{table:?}")),
+    );
 }

@@ -162,6 +162,13 @@ impl crate::layout::lookup::Type for Type {
             _ => Default::default(),
         }
     }
+
+    fn extension(&self) -> Option<(u16, &Self)> {
+        match self {
+            Self::ExtensionSubstitution(table) => Some((table.r#type, &table.table)),
+            _ => None,
+        }
+    }
 }
 
 impl crate::walue::Read<'static> for Type {

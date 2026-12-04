@@ -2,9 +2,11 @@
 
 use truetype::GlyphID;
 
+use crate::Result;
 use crate::layout::context::action;
 
 table! {
+    @write
     /// A sequence rule.
     pub Record { // SequenceRule
         glyph_count  (u16), // glyphCount
@@ -40,6 +42,7 @@ table! {
 }
 
 table! {
+    @write
     /// A class sequence rule.
     pub ClassRecord { // ClassSequenceRule
         glyph_count  (u16), // glyphCount
@@ -75,6 +78,7 @@ table! {
 }
 
 table! {
+    @write
     /// A chained sequence rule.
     pub ChainedRecord { // ChainedSequenceRule
         backward_glyph_count (u16), // backtrackGlyphCount
@@ -123,6 +127,7 @@ table! {
 }
 
 table! {
+    @write
     /// A chained class sequence rule.
     pub ChainedClassRecord { // ChainedClassSequenceRule
         backward_glyph_count (u16), // backtrackGlyphCount
@@ -167,5 +172,33 @@ table! {
         records (Vec<ChainedClassRecord>) |this, tape, position| {
             jump_take!(tape, position, this.count, this.offsets)
         },
+    }
+}
+
+impl crate::value::Write for Records {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        crate::offset::list(tape, &self.records.iter().map(Some).collect::<Vec<_>>())
+    }
+}
+
+impl crate::value::Write for ClassRecords {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        crate::offset::list(tape, &self.records.iter().map(Some).collect::<Vec<_>>())
+    }
+}
+
+impl crate::value::Write for ChainedRecords {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        crate::offset::list(tape, &self.records.iter().map(Some).collect::<Vec<_>>())
+    }
+}
+
+impl crate::value::Write for ChainedClassRecords {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        crate::offset::list(tape, &self.records.iter().map(Some).collect::<Vec<_>>())
     }
 }

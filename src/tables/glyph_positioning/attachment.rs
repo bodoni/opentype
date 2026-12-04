@@ -144,3 +144,106 @@ impl crate::walue::Read<'static> for Connection {
         })
     }
 }
+
+impl crate::value::Write for Cursive {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The count and the offsets are computed, and the coverage and the anchors follow the
+        // connections in this order, with identical anchors placed once.
+        let fixed = 6 + 4 * self.connections.len();
+        let mut chunks = vec![crate::value::Write::to_bytes(&self.coverage)?];
+        for connection in self.connections.iter() {
+            for anchor in [&connection.start_anchor, &connection.end_anchor]
+                .into_iter()
+                .flatten()
+            {
+                chunks.push(crate::value::Write::to_bytes(anchor)?);
+            }
+        }
+        let (offsets, chunks) = crate::offset::arrange(fixed, chunks);
+        let mut offsets = offsets.into_iter();
+        let coverage_offset = offsets.next().unwrap_or(0);
+        tape.give(&self.format)?;
+        tape.give(&crate::offset::narrow(coverage_offset)?)?;
+        tape.give(&crate::offset::narrow(self.connections.len())?)?;
+        for connection in self.connections.iter() {
+            for anchor in [&connection.start_anchor, &connection.end_anchor] {
+                match anchor {
+                    Some(_) => tape.give(&crate::offset::narrow(offsets.next().unwrap_or(0))?)?,
+                    _ => tape.give(&0u16)?,
+                }
+            }
+        }
+        for chunk in chunks {
+            tape.give_bytes(&chunk)?;
+        }
+        Ok(())
+    }
+}
+
+impl crate::value::Write for MarkToBase {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        give_attachment(
+            tape,
+            (self.format, self.mark_class_count),
+            [
+                crate::value::Write::to_bytes(&self.mark_coverage)?,
+                crate::value::Write::to_bytes(&self.base_coverage)?,
+                crate::value::Write::to_bytes(&self.marks)?,
+                crate::value::Write::to_bytes(&self.bases)?,
+            ],
+        )
+    }
+}
+
+impl crate::value::Write for MarkToLigature {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        give_attachment(
+            tape,
+            (self.format, self.mark_class_count),
+            [
+                crate::value::Write::to_bytes(&self.mark_coverage)?,
+                crate::value::Write::to_bytes(&self.ligature_coverage)?,
+                crate::value::Write::to_bytes(&self.marks)?,
+                crate::value::Write::to_bytes(&self.ligatures)?,
+            ],
+        )
+    }
+}
+
+impl crate::value::Write for MarkToMark {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        give_attachment(
+            tape,
+            (self.format, self.mark_class_count),
+            [
+                crate::value::Write::to_bytes(&self.mark1_coverage)?,
+                crate::value::Write::to_bytes(&self.mark2_coverage)?,
+                crate::value::Write::to_bytes(&self.mark1s)?,
+                crate::value::Write::to_bytes(&self.mark2s)?,
+            ],
+        )
+    }
+}
+
+// Write an attachment given its format, its count of mark classes, and its two coverages and two
+// arrays, which follow the fields in this order with their offsets computed.
+fn give_attachment<T: crate::tape::Write>(
+    tape: &mut T,
+    (format, mark_class_count): (u16, u16),
+    chunks: [Vec<u8>; 4],
+) -> Result<()> {
+    let (offsets, chunks) = crate::offset::arrange(12, chunks.to_vec());
+    tape.give(&format)?;
+    tape.give(&crate::offset::narrow(offsets[0])?)?;
+    tape.give(&crate::offset::narrow(offsets[1])?)?;
+    tape.give(&mark_class_count)?;
+    tape.give(&crate::offset::narrow(offsets[2])?)?;
+    tape.give(&crate::offset::narrow(offsets[3])?)?;
+    for chunk in chunks {
+        tape.give_bytes(&chunk)?;
+    }
+    Ok(())
+}

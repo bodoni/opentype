@@ -1,6 +1,7 @@
 //! Language systems.
 
 table! {
+    @write
     /// A language-system header.
     pub Header { // LangSysRecord
         tag    (truetype::Tag), // langSysTag
@@ -9,6 +10,7 @@ table! {
 }
 
 table! {
+    @write
     /// A language-system record.
     pub Record { // LangSys
         lookup_order_offset    (u16) = { 0 }, // lookupOrderOffset

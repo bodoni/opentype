@@ -35,3 +35,13 @@ impl crate::value::Read for Extension {
         })
     }
 }
+
+impl crate::value::Write for Extension {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The table follows the fields, and its offset is computed.
+        tape.give(&self.format)?;
+        tape.give(&self.r#type)?;
+        tape.give(&8u32)?;
+        tape.give(&*self.table)
+    }
+}

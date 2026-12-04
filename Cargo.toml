@@ -1,6 +1,6 @@
 [package]
 name = "opentype"
-version = "0.43.4"
+version = "0.44.0"
 edition = "2024"
 license = "Apache-2.0 OR MIT"
 authors = [
@@ -26,6 +26,6 @@ ignore-incomplete-marks = []
 ignore-invalid-checksums = []
 
 [dependencies]
-postscript = "0.22"
-truetype = "0.51"
+postscript = "0.23"
+truetype = "0.52"
 typeface = "0.7"

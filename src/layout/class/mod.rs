@@ -16,6 +16,7 @@ pub enum Record {
 }
 
 table! {
+    @write
     /// A glyph class in format 1.
     pub Format1 { // ClassDefFormat1
         format         (u16    ), // classFormat
@@ -29,6 +30,7 @@ table! {
 }
 
 table! {
+    @write
     /// A glyph class in format 2.
     pub Format2 { // ClassDefFormat2
         format      (u16), // classFormat
@@ -98,6 +100,15 @@ impl crate::value::Read for Record {
             2 => Record::Format2(tape.take()?),
             value => raise!("found an unknown format of the glyph class ({value})"),
         })
+    }
+}
+
+impl crate::value::Write for Record {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        match self {
+            Record::Format1(value) => tape.give(value),
+            Record::Format2(value) => tape.give(value),
+        }
     }
 }
 

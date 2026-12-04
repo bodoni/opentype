@@ -1,5 +1,8 @@
 //! The item variation store.
 
+use crate::Result;
+use crate::variations::region;
+
 table! {
     @position
     /// An item variation store.
@@ -12,13 +15,18 @@ table! {
             tape.take_given(this.count as usize)
         },
 
-        records (Vec<Record>) |this, tape, position| {
+        regions (region::Records) |this, tape, position| { // variationRegionList
+            jump_take!(tape, position, this.region_offset)
+        },
+
+        records (Vec<Record>) |this, tape, position| { // itemVariationData
             jump_take!(tape, position, this.count, this.offsets)
         },
     }
 }
 
 table! {
+    @write
     /// A record of an item variation store.
     pub Record { // ItemVariationData
         item_count        (u16), // itemCount
@@ -37,6 +45,36 @@ table! {
             let size = factor * (word_count + this.region_count as usize);
             tape.take_given(this.item_count as usize * size)
         },
+    }
+}
+
+impl crate::value::Write for Store {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The count and the offsets are computed, and the regions and the records follow the
+        // header in this order.
+        let count = match u16::try_from(self.records.len()) {
+            Ok(value) => value,
+            _ => raise!("found too many records in an item variation store"),
+        };
+        let regions = crate::value::Write::to_bytes(&self.regions)?;
+        let records = self
+            .records
+            .iter()
+            .map(crate::value::Write::to_bytes)
+            .collect::<Result<Vec<_>>>()?;
+        let start = 2 + 4 + 2 + 4 * records.len();
+        let (offsets, records) = crate::offset::arrange(start + regions.len(), records);
+        tape.give(&self.format)?;
+        tape.give(&crate::offset::widen(start)?)?;
+        tape.give(&count)?;
+        for offset in offsets {
+            tape.give(&crate::offset::widen(offset)?)?;
+        }
+        tape.give_bytes(&regions)?;
+        for record in records {
+            tape.give_bytes(&record)?;
+        }
+        Ok(())
     }
 }
 

@@ -50,6 +50,7 @@ pub mod variations;
 
 mod file;
 mod font;
+mod offset;
 mod table;
 
 pub use typeface::{Error, Result, tape, value, walue};

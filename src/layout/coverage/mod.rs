@@ -16,6 +16,7 @@ pub enum Record {
 }
 
 table! {
+    @write
     /// A glyph coverage in format 1.
     pub Format1 { // CoverageFormat1
         format      (u16), // coverageFormat
@@ -28,6 +29,7 @@ table! {
 }
 
 table! {
+    @write
     /// A glyph coverage in format 2.
     pub Format2 { // CoverageFormat2
         format      (u16), // coverageFormat
@@ -96,6 +98,15 @@ impl crate::value::Read for Record {
             2 => Record::Format2(tape.take()?),
             value => raise!("found an unknown format of the glyph coverage ({value})"),
         })
+    }
+}
+
+impl crate::value::Write for Record {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        match self {
+            Record::Format1(value) => tape.give(value),
+            Record::Format2(value) => tape.give(value),
+        }
     }
 }
 

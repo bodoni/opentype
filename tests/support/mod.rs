@@ -54,6 +54,7 @@ impl Fixture {
         match *self {
             Fixture::AdobeVFPrototypeCFF => unreachable!(),
             Fixture::AdobeVFPrototypeTTF => match table {
+                "GDEF" => 183148,
                 "GPOS" => 137912,
                 "GSUB" => 136752,
                 "fvar" => 41556,
@@ -61,6 +62,7 @@ impl Fixture {
                 _ => unreachable!(),
             },
             Fixture::CrimsonText => match table {
+                "GDEF" => 94536,
                 "GPOS" => 94952,
                 _ => unreachable!(),
             },
@@ -70,6 +72,7 @@ impl Fixture {
                 _ => unreachable!(),
             },
             Fixture::KalniaGlaze => match table {
+                "GDEF" => 148708,
                 "COLR" => 118428,
                 "CPAL" => 148600,
                 "gvar" => 170396,
@@ -77,6 +80,7 @@ impl Fixture {
             },
             Fixture::KaushanScript => unreachable!(),
             Fixture::LondrinaSolid => match table {
+                "GDEF" => 300,
                 "GSUB" => 12236,
                 _ => unreachable!(),
             },

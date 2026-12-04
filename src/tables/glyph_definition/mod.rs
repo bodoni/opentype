@@ -75,7 +75,7 @@ table! {
             jump_take_maybe!(
                 tape,
                 position,
-                field!(this.header => mark_offset(0), Header::{Version13})
+                field!(this.header => variation_offset(0), Header::{Version13})
             )
         },
     }
@@ -149,5 +149,60 @@ impl crate::value::Read for Header {
             0x00010003 => Self::Version13(tape.take()?),
             _ => raise!("found an unknown format of the glyph definition"),
         })
+    }
+}
+
+impl crate::value::Write for Table {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The offsets are computed, and the subtables follow the header in the order of the
+        // offsets, with absent ones and the ones the version of the header does not support
+        // being skipped.
+        let (major_version, minor_version, size) = match self.header {
+            Header::Version1(_) => (1u16, 0u16, 12),
+            Header::Version12(_) => (1, 2, 14),
+            Header::Version13(_) => (1, 3, 18),
+        };
+        fn bytes<U: crate::value::Write>(value: &Option<U>) -> Result<Option<Vec<u8>>> {
+            value
+                .as_ref()
+                .map(crate::value::Write::to_bytes)
+                .transpose()
+        }
+        let mut chunks = vec![
+            bytes(&self.glyph_class)?,
+            bytes(&self.attachments)?,
+            bytes(&self.ligatures)?,
+            bytes(&self.mark_class)?,
+        ];
+        if minor_version >= 2 {
+            chunks.push(bytes(&self.marks)?);
+        }
+        if minor_version >= 3 {
+            chunks.push(bytes(&self.variations)?);
+        }
+        let mut offset = size;
+        let mut offsets = Vec::with_capacity(chunks.len());
+        for chunk in chunks.iter() {
+            match chunk {
+                Some(chunk) => {
+                    offsets.push(offset);
+                    offset += chunk.len();
+                }
+                _ => offsets.push(0),
+            }
+        }
+        tape.give(&major_version)?;
+        tape.give(&minor_version)?;
+        for (index, offset) in offsets.iter().enumerate() {
+            if index == 5 {
+                tape.give(&crate::offset::widen(*offset)?)?;
+            } else {
+                tape.give(&crate::offset::narrow(*offset)?)?;
+            }
+        }
+        for chunk in chunks.into_iter().flatten() {
+            tape.give_bytes(&chunk)?;
+        }
+        Ok(())
     }
 }

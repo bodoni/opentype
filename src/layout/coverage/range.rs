@@ -3,6 +3,7 @@
 use truetype::GlyphID;
 
 table! {
+    @write
     /// A range record of a glyph coverage.
     #[derive(Copy)]
     pub Record { // RangeRecord

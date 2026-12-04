@@ -23,6 +23,7 @@ table! {
 }
 
 table! {
+    @write
     /// A variation correction.
     pub Variation { // VariationIndex
         outer_index (u16), // deltaSetOuterIndex
@@ -38,6 +39,15 @@ impl crate::value::Read for Record {
             0x8000 => Record::Variation(tape.take()?),
             value => raise!("found an unknown format of the adjustment correction ({value})"),
         })
+    }
+}
+
+impl crate::value::Write for Record {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        match self {
+            Record::Device(value) => tape.give(value),
+            Record::Variation(value) => tape.give(value),
+        }
     }
 }
 
@@ -61,7 +71,7 @@ impl crate::value::Read for Device {
         }
         let count = (end_size - start_size) as usize + 1;
         let bit_count = (1 << format as usize) * count;
-        let short_count = (bit_count + 16 - bit_count % 16) >> 4;
+        let short_count = bit_count.div_ceil(16);
         let deltas = tape.take_given(short_count)?;
         Ok(Device {
             start_size,
@@ -69,5 +79,39 @@ impl crate::value::Read for Device {
             format,
             deltas,
         })
+    }
+}
+
+impl crate::value::Write for Device {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        tape.give(&self.start_size)?;
+        tape.give(&self.end_size)?;
+        tape.give(&self.format)?;
+        tape.give(&*self.deltas)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Cursor;
+
+    use super::Device;
+    use crate::value::{Read, Write};
+
+    macro_rules! ok(($result:expr) => ($result.unwrap()));
+
+    #[test]
+    fn device() {
+        // Four deltas of four bits fill exactly one word.
+        let data = vec![0, 12, 0, 15, 0, 2, 0x12, 0x34, 0xFF, 0xFF];
+        let table = ok!(Device::read(&mut Cursor::new(&data)));
+        assert_eq!(table.deltas, [0x1234]);
+        assert_eq!(ok!(table.to_bytes()), &data[..8]);
+
+        // Five deltas of four bits take two words.
+        let data = vec![0, 12, 0, 16, 0, 2, 0x12, 0x34, 0x50, 0x00];
+        let table = ok!(Device::read(&mut Cursor::new(&data)));
+        assert_eq!(table.deltas, [0x1234, 0x5000]);
+        assert_eq!(ok!(table.to_bytes()), data);
     }
 }

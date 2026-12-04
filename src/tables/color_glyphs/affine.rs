@@ -34,3 +34,18 @@ impl crate::walue::Read<'static> for Record {
         })
     }
 }
+
+impl crate::value::Write for Record {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        tape.give(&self.xx)?;
+        tape.give(&self.yx)?;
+        tape.give(&self.xy)?;
+        tape.give(&self.yy)?;
+        tape.give(&self.dx)?;
+        tape.give(&self.dy)?;
+        if let Some(value) = self.variation_index {
+            tape.give(&value)?;
+        }
+        Ok(())
+    }
+}

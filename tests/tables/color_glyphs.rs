@@ -71,6 +71,11 @@ mod kalnia_glaze {
         assert_eq!(variable, 287);
         assert_eq!(stop_count, 2985);
     }
+
+    #[test]
+    fn write() {
+        super::round_trip(crate::support::Fixture::KalniaGlaze);
+    }
 }
 
 mod noto_color_emoji {
@@ -144,4 +149,47 @@ mod noto_color_emoji {
             [6809, 4797, 2380, 4202, 48468, 15736, 109, 776, 4, 562],
         );
     }
+
+    #[test]
+    fn write() {
+        super::round_trip(crate::support::Fixture::NotoColorEmoji);
+    }
+}
+
+// Write a table, check that it reads back equivalent to the original one, ignoring offsets, and
+// check that writing it again gives the same. The paints are keyed by their offsets, which
+// legitimately differ, and are compared in order instead.
+fn round_trip(fixture: crate::support::Fixture) {
+    use std::io::Cursor;
+
+    use opentype::tables::ColorGlyphs;
+    use opentype::value::{Read, Write};
+
+    use crate::support::strip_offsets;
+
+    let table: ColorGlyphs = ok!(Read::read(&mut crate::support::setup(
+        fixture,
+        Some("COLR")
+    )));
+    let data = ok!(table.to_bytes());
+    let other: ColorGlyphs = ok!(Read::read(&mut Cursor::new(&data)));
+    assert_eq!(ok!(other.to_bytes()), data);
+    let describe = |table: &ColorGlyphs| {
+        strip_offsets(&format!(
+            "{:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?}",
+            table.glyphs,
+            table.layers,
+            table.glyph_paints.as_ref().map(|value| value
+                .records
+                .iter()
+                .map(|record| record.glyph_id)
+                .collect::<Vec<_>>()),
+            table.layer_paints.as_ref().map(|value| value.count),
+            table.clips,
+            table.map,
+            table.variations,
+            table.paints.values().collect::<Vec<_>>(),
+        ))
+    };
+    assert_eq!(describe(&other), describe(&table));
 }

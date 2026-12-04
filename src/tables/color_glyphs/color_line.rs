@@ -65,3 +65,20 @@ impl crate::walue::Read<'static> for Stop {
         })
     }
 }
+
+impl crate::value::Write for Record {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The count is computed.
+        tape.give(&self.extend)?;
+        tape.give(&crate::offset::narrow(self.stops.len())?)?;
+        for stop in self.stops.iter() {
+            tape.give(&stop.position)?;
+            tape.give(&stop.palette_index)?;
+            tape.give(&stop.alpha)?;
+            if let Some(value) = stop.variation_index {
+                tape.give(&value)?;
+            }
+        }
+        Ok(())
+    }
+}

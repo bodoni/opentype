@@ -3,6 +3,7 @@
 use truetype::GlyphID;
 
 table! {
+    @write
     /// A layer record.
     #[derive(Copy)]
     pub Record { // Layer

@@ -12,6 +12,7 @@ pub enum Record {
 }
 
 table! {
+    @write
     /// A clip box in format 1.
     #[derive(Copy)]
     pub Format1 { // ClipBoxFormat1
@@ -24,6 +25,7 @@ table! {
 }
 
 table! {
+    @write
     /// A clip box in format 2.
     #[derive(Copy)]
     pub Format2 { // ClipBoxFormat2
@@ -50,5 +52,14 @@ impl crate::value::Read for Record {
             2 => Self::Format2(tape.take()?),
             value => raise!("found an unknown format of the clip box ({value})"),
         })
+    }
+}
+
+impl crate::value::Write for Record {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        match self {
+            Self::Format1(value) => tape.give(value),
+            Self::Format2(value) => tape.give(value),
+        }
     }
 }

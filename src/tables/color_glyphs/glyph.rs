@@ -3,6 +3,7 @@
 use truetype::GlyphID;
 
 table! {
+    @write
     /// A glyph record.
     #[derive(Copy)]
     pub Record { // BaseGlyph

@@ -61,6 +61,18 @@ impl crate::value::Read for Map {
     }
 }
 
+impl crate::value::Write for Map {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        tape.give(&self.format)?;
+        tape.give(&self.entry_format)?;
+        match self.format {
+            0 => tape.give(&crate::offset::narrow(self.count as usize)?)?,
+            _ => tape.give(&self.count)?,
+        }
+        tape.give_bytes(&self.data)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::io::Cursor;

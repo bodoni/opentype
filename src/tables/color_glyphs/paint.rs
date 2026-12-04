@@ -342,6 +342,125 @@ impl Record {
     }
 }
 
+impl Record {
+    // Return the bytes of the color line or the transformation of the paint, if any.
+    pub(crate) fn subtable(&self) -> Result<Option<Vec<u8>>> {
+        Ok(match self {
+            Self::LinearGradient(value) => Some(crate::value::Write::to_bytes(&value.color_line)?),
+            Self::RadialGradient(value) => Some(crate::value::Write::to_bytes(&value.color_line)?),
+            Self::SweepGradient(value) => Some(crate::value::Write::to_bytes(&value.color_line)?),
+            Self::Transform(value) => Some(crate::value::Write::to_bytes(&value.transform)?),
+            _ => None,
+        })
+    }
+
+    // Write the paint given the offset of its color line or transformation and a mapping from the
+    // offsets of its children relative to it in the original table to the ones in the written
+    // table.
+    pub(crate) fn write_given<T, F>(&self, tape: &mut T, subtable: u24, resolve: F) -> Result<()>
+    where
+        T: crate::tape::Write,
+        F: Fn(u24) -> Result<u24>,
+    {
+        macro_rules! give(($($value:expr),* $(,)?) => ({ $(tape.give(&$value)?;)* }));
+        macro_rules! variation(($value:expr) => (if let Some(value) = $value { tape.give(&value)?; }));
+        match self {
+            Self::LayerReference(value) => {
+                give!(value.format, value.layer_count, value.layer_index)
+            }
+            Self::Solid(value) => {
+                give!(value.format, value.palette_index, value.alpha);
+                variation!(value.variation_index);
+            }
+            Self::LinearGradient(value) => {
+                give!(
+                    value.format,
+                    subtable,
+                    value.x0,
+                    value.y0,
+                    value.x1,
+                    value.y1
+                );
+                give!(value.x2, value.y2);
+                variation!(value.variation_index);
+            }
+            Self::RadialGradient(value) => {
+                give!(value.format, subtable, value.x0, value.y0, value.radius0);
+                give!(value.x1, value.y1, value.radius1);
+                variation!(value.variation_index);
+            }
+            Self::SweepGradient(value) => {
+                give!(value.format, subtable, value.center_x, value.center_y);
+                give!(value.start_angle, value.end_angle);
+                variation!(value.variation_index);
+            }
+            Self::Glyph(value) => {
+                give!(value.format, resolve(value.paint_offset)?, value.glyph_id)
+            }
+            Self::GlyphReference(value) => give!(value.format, value.glyph_id),
+            Self::Transform(value) => {
+                give!(value.format, resolve(value.paint_offset)?, subtable)
+            }
+            Self::Translate(value) => {
+                give!(
+                    value.format,
+                    resolve(value.paint_offset)?,
+                    value.dx,
+                    value.dy
+                );
+                variation!(value.variation_index);
+            }
+            Self::Scale(value) => {
+                give!(value.format, resolve(value.paint_offset)?);
+                give!(value.scale_x, value.scale_y);
+                variation!(value.variation_index);
+            }
+            Self::ScaleAroundCenter(value) => {
+                give!(value.format, resolve(value.paint_offset)?);
+                give!(value.scale_x, value.scale_y, value.center_x, value.center_y);
+                variation!(value.variation_index);
+            }
+            Self::ScaleUniform(value) => {
+                give!(value.format, resolve(value.paint_offset)?, value.scale);
+                variation!(value.variation_index);
+            }
+            Self::ScaleUniformAroundCenter(value) => {
+                give!(value.format, resolve(value.paint_offset)?);
+                give!(value.scale, value.center_x, value.center_y);
+                variation!(value.variation_index);
+            }
+            Self::Rotate(value) => {
+                give!(value.format, resolve(value.paint_offset)?, value.angle);
+                variation!(value.variation_index);
+            }
+            Self::RotateAroundCenter(value) => {
+                give!(value.format, resolve(value.paint_offset)?);
+                give!(value.angle, value.center_x, value.center_y);
+                variation!(value.variation_index);
+            }
+            Self::Skew(value) => {
+                give!(value.format, resolve(value.paint_offset)?);
+                give!(value.angle_x, value.angle_y);
+                variation!(value.variation_index);
+            }
+            Self::SkewAroundCenter(value) => {
+                give!(value.format, resolve(value.paint_offset)?);
+                give!(value.angle_x, value.angle_y, value.center_x, value.center_y);
+                variation!(value.variation_index);
+            }
+            Self::Composite(value) => {
+                give!(
+                    value.format,
+                    resolve(value.source_paint_offset)?,
+                    value.mode
+                );
+                give!(resolve(value.backdrop_paint_offset)?);
+            }
+        }
+        Ok(())
+    }
+}
+
 impl crate::value::Read for Record {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<u8>()? {

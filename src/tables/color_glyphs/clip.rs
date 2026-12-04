@@ -48,3 +48,30 @@ impl crate::value::Read for Record {
         })
     }
 }
+
+impl crate::value::Write for Records {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The count and the offsets are computed, and the clip boxes follow the records, with
+        // identical ones placed once.
+        let boxes = self
+            .records
+            .iter()
+            .map(|record| crate::value::Write::to_bytes(&record.clip_box))
+            .collect::<Result<Vec<_>>>()?;
+        let (offsets, boxes) = crate::offset::arrange(5 + 7 * self.records.len(), boxes);
+        tape.give(&self.format)?;
+        tape.give(&crate::offset::widen(self.records.len())?)?;
+        for (record, offset) in self.records.iter().zip(offsets) {
+            if offset > 0xFFFFFF {
+                raise!("found too large an offset");
+            }
+            tape.give(&record.start_glyph_id)?;
+            tape.give(&record.end_glyph_id)?;
+            tape.give(&u24(offset as u32))?;
+        }
+        for value in boxes {
+            tape.give_bytes(&value)?;
+        }
+        Ok(())
+    }
+}

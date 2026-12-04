@@ -18,7 +18,7 @@ mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use truetype::GlyphID;
+use truetype::{GlyphID, u24};
 
 use crate::Result;
 use crate::variations::index::Map;
@@ -255,6 +255,145 @@ impl crate::value::Read for Table {
             table.paints.insert(offset, paint);
         }
         Ok(table)
+    }
+}
+
+impl crate::value::Write for Table {
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        // The offsets and the counts are computed. The records of glyphs and layers, the lists
+        // of glyph paints, layer paints, and clips, the index map, and the variation store follow
+        // the header in this order. The paints follow them in the order of the original table,
+        // which keeps the offsets between paints forward, and the color lines and the
+        // transformations of the paints follow the paints, with identical ones placed once.
+        let version1 = matches!(self.header, Header::Version1(_));
+        let mut offset = if version1 { 34 } else { 14 };
+        let glyph_offset = if self.glyphs.is_empty() { 0 } else { offset };
+        offset += 6 * self.glyphs.len();
+        let layer_offset = if self.layers.is_empty() { 0 } else { offset };
+        offset += 4 * self.layers.len();
+        let mut chunks = vec![];
+        let mut paint_offsets = [0; 5];
+        if version1 {
+            let sizes = [
+                self.glyph_paints
+                    .as_ref()
+                    .map(|value| 4 + 6 * value.records.len()),
+                self.layer_paints
+                    .as_ref()
+                    .map(|value| 4 + 4 * value.offsets.len()),
+                None,
+                None,
+                None,
+            ];
+            let others = [
+                None,
+                None,
+                self.clips
+                    .as_ref()
+                    .map(crate::value::Write::to_bytes)
+                    .transpose()?,
+                self.map
+                    .as_ref()
+                    .map(crate::value::Write::to_bytes)
+                    .transpose()?,
+                self.variations
+                    .as_ref()
+                    .map(crate::value::Write::to_bytes)
+                    .transpose()?,
+            ];
+            for (index, (size, other)) in sizes.into_iter().zip(others).enumerate() {
+                let size = match (size, &other) {
+                    (Some(size), _) => size,
+                    (_, Some(other)) => other.len(),
+                    _ => continue,
+                };
+                paint_offsets[index] = offset;
+                offset += size;
+                chunks.push((index, other));
+            }
+        }
+
+        // Place the paints, whose sizes do not depend on the offsets, and then their subtables.
+        let mut positions = BTreeMap::new();
+        let mut subtables = vec![];
+        for (original, paint) in self.paints.iter() {
+            positions.insert(*original, offset);
+            let mut tape = std::io::Cursor::new(vec![]);
+            paint.write_given(&mut tape, u24(0), |_| Ok(u24(0)))?;
+            offset += tape.into_inner().len();
+            subtables.extend(paint.subtable()?);
+        }
+        let (subtable_offsets, subtables) = crate::offset::arrange(offset, subtables);
+        let mut subtable_offsets = subtable_offsets.into_iter();
+        let (glyph_paint_offset, layer_paint_offset) = match self.header {
+            Header::Version1(ref header) => (header.glyph_paint_offset, header.layer_paint_offset),
+            _ => (0, 0),
+        };
+        let locate = |original: u32| -> Result<usize> {
+            match positions.get(&original) {
+                Some(value) => Ok(*value),
+                _ => raise!("found a malformed paint in the color-glyphs table"),
+            }
+        };
+
+        tape.give(&(version1 as u16))?;
+        tape.give(&crate::offset::narrow(self.glyphs.len())?)?;
+        tape.give(&crate::offset::widen(glyph_offset)?)?;
+        tape.give(&crate::offset::widen(layer_offset)?)?;
+        tape.give(&crate::offset::narrow(self.layers.len())?)?;
+        if version1 {
+            for value in paint_offsets {
+                tape.give(&crate::offset::widen(value)?)?;
+            }
+        }
+        tape.give(&*self.glyphs)?;
+        tape.give(&*self.layers)?;
+        for (index, other) in chunks {
+            match (index, other) {
+                (0, _) => {
+                    let records = &self.glyph_paints.as_ref().map(|value| &value.records);
+                    let records = records.map(|value| &value[..]).unwrap_or_default();
+                    tape.give(&crate::offset::widen(records.len())?)?;
+                    for record in records {
+                        let position = locate(glyph_paint_offset + record.paint_offset)?;
+                        tape.give(&record.glyph_id)?;
+                        tape.give(&crate::offset::widen(position - paint_offsets[0])?)?;
+                    }
+                }
+                (1, _) => {
+                    let offsets = &self.layer_paints.as_ref().map(|value| &value.offsets);
+                    let offsets = offsets.map(|value| &value[..]).unwrap_or_default();
+                    tape.give(&crate::offset::widen(offsets.len())?)?;
+                    for original in offsets {
+                        let position = locate(layer_paint_offset + original)?;
+                        tape.give(&crate::offset::widen(position - paint_offsets[1])?)?;
+                    }
+                }
+                (_, Some(other)) => tape.give_bytes(&other)?,
+                _ => {}
+            }
+        }
+        for (original, paint) in self.paints.iter() {
+            let position = positions[original];
+            let subtable = match paint.subtable()? {
+                Some(_) => match subtable_offsets.next().map(|value| value - position) {
+                    Some(value) if value <= 0xFFFFFF => u24(value as u32),
+                    _ => raise!("found too large an offset"),
+                },
+                _ => u24(0),
+            };
+            paint.write_given(tape, subtable, |offset| {
+                let other = locate(original + u32::from(offset))?;
+                match u32::try_from(other - position) {
+                    Ok(value) if value <= 0xFFFFFF => Ok(u24(value)),
+                    _ => raise!("found too large an offset"),
+                }
+            })?;
+        }
+        for subtable in subtables {
+            tape.give_bytes(&subtable)?;
+        }
+        Ok(())
     }
 }
 

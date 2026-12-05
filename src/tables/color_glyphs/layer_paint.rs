@@ -1,6 +1,7 @@
 //! Layer paints.
 
 table! {
+    @read
     /// Layer-paint records.
     pub Records { // LayerList
         count (u32), // numLayers

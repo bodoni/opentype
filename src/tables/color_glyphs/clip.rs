@@ -19,7 +19,7 @@ table! {
 }
 
 table! {
-    @position
+    @read
     /// Clip records.
     pub Records { // ClipList
         format (u8 ) = { 1 }, // format

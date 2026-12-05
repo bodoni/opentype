@@ -4,37 +4,23 @@ pub mod condition;
 pub mod substitution;
 pub mod variation;
 
+use bytewise::offset::Offset16;
+
 use crate::Result;
 
 table! {
-    @position
     /// A feature list.
     pub Records { // FeatureList
-        count (u16), // featureCount
-
-        headers (Vec<Header>) |this, tape, _| { // featureRecords
-            tape.take_given(this.count as usize)
-        },
-
-        records (Vec<Record>) |this, tape, position| {
-            this.headers
-                .iter()
-                .map(|header| {
-                    tape.jump(position + header.offset as u64)?;
-                    tape.take_given(header.tag)
-                })
-                .collect()
-        },
+        count   (u16        ),         // featureCount
+        headers (Vec<Header>) [count], // featureRecords
     }
 }
 
 table! {
-    @write
     /// A feature header.
-    #[derive(Copy)]
     pub Header { // FeatureRecord
-        tag    (truetype::Tag), // featureTag
-        offset (u16          ), // featureOffset
+        tag    (truetype::Tag   ),                       // featureTag
+        record (Offset16<Record>) @given |this| this.tag, // featureOffset
     }
 }
 
@@ -42,22 +28,21 @@ table! {
     @define
     /// A feature record.
     pub Record { // Feature
-        parameter_offset   (u16     ), // featureParamsOffset
-        lookup_index_count (u16     ), // lookupIndexCount
-        lookup_indices     (Vec<u16>), // lookupListIndices
-
-        parameters (Option<Vec<u8>>),
+        parameters         (Option<Offset16<Vec<u8>>>), // featureParamsOffset
+        lookup_index_count (u16                      ), // lookupIndexCount
+        lookup_indices     (Vec<u16>                 ), // lookupListIndices
     }
 }
 
 table! {
-    @define
+    @given |tags: &[truetype::Tag]|
     /// Feature variations.
     pub Variations { // FeatureVariations
-        major_version (u16                   ), // majorVersion
-        minor_version (u16                   ), // minorVersion
-        count         (u32                   ), // featureVariationRecordCount
-        records       (Vec<variation::Record>), // featureVariationRecords
+        major_version (u16                   ) = { 1 }, // majorVersion
+        minor_version (u16                   ) = { 0 }, // minorVersion
+        count         (u32                   ),         // featureVariationRecordCount
+        records       (Vec<variation::Record>)          // featureVariationRecords
+                      [count] @given |_| tags,
     }
 }
 
@@ -67,134 +52,55 @@ impl Records {
         let tag = tag.into();
         self.headers
             .iter()
-            .enumerate()
-            .find(|(_, header)| header.tag == tag)
-            .map(|(i, _)| &self.records[i])
+            .find(|header| header.tag == tag)
+            .map(|header| &*header.record)
     }
 }
 
-impl crate::value::Write for Records {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        // The count and the offsets are computed, and the records follow the headers.
-        if self.headers.len() != self.records.len() {
-            raise!("found a malformed feature list");
-        }
-        let records = self
-            .records
-            .iter()
-            .map(crate::value::Write::to_bytes)
-            .collect::<Result<Vec<_>>>()?;
-        let (offsets, records) = crate::offset::arrange(2 + 6 * records.len(), records);
-        tape.give(&crate::offset::narrow(offsets.len())?)?;
-        for (header, offset) in self.headers.iter().zip(offsets) {
-            tape.give(&header.tag)?;
-            tape.give(&crate::offset::narrow(offset)?)?;
-        }
-        for record in records {
-            tape.give_bytes(&record)?;
-        }
-        Ok(())
-    }
-}
-
-impl crate::walue::Read<'static> for Record {
-    type Parameter = truetype::Tag;
-
-    fn read<T: crate::tape::Read>(tape: &mut T, tag: truetype::Tag) -> Result<Self> {
-        let position = tape.position()?;
-        let parameter_offset = tape.take()?;
+impl crate::graph::Read<truetype::Tag> for Record {
+    fn read<T: crate::tape::Read>(tape: &mut T, base: u64, tag: truetype::Tag) -> Result<Self> {
+        let offset = tape.take::<u16>()?;
         let lookup_index_count = tape.take::<u16>()?;
         let lookup_indices = tape.take_given(lookup_index_count as usize)?;
         // The size of the parameters depends on the feature, and the parameters of other features
         // are not kept.
-        let parameters = if parameter_offset > 0 {
-            tape.jump(position + parameter_offset as u64)?;
-            let size = match &tag.0 {
-                b"size" => Some(10),
-                [b's', b's', b'0'..=b'9', b'0'..=b'9'] => Some(4),
-                [b'c', b'v', b'0'..=b'9', b'0'..=b'9'] => {
-                    let header = tape.take_bytes(14)?;
-                    tape.jump(position + parameter_offset as u64)?;
-                    Some(14 + 3 * u16::from_be_bytes([header[12], header[13]]) as usize)
-                }
-                _ => None,
-            };
-            size.map(|size| tape.take_bytes(size)).transpose()?
+        let parameters = if offset > 0 {
+            let position = base + offset as u64;
+            tape.stay(|tape| {
+                tape.jump(position)?;
+                let size = match &tag.0 {
+                    b"size" => Some(10),
+                    [b's', b's', b'0'..=b'9', b'0'..=b'9'] => Some(4),
+                    [b'c', b'v', b'0'..=b'9', b'0'..=b'9'] => {
+                        let header = tape.take_bytes(14)?;
+                        tape.jump(position)?;
+                        Some(14 + 3 * u16::from_be_bytes([header[12], header[13]]) as usize)
+                    }
+                    _ => None,
+                };
+                size.map(|size| tape.take_bytes(size)).transpose()
+            })?
         } else {
             None
         };
         Ok(Self {
-            parameter_offset,
+            parameters: parameters.map(Offset16),
             lookup_index_count,
             lookup_indices,
-            parameters,
         })
     }
 }
 
-impl crate::value::Write for Record {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        // The count and the offset are computed, and the parameters follow the indices.
-        let count = crate::offset::narrow(self.lookup_indices.len())?;
-        let offset = match self.parameters {
-            Some(_) => crate::offset::narrow(4 + 2 * self.lookup_indices.len())?,
-            _ => 0,
+impl crate::graph::Write<truetype::Tag> for Record {
+    fn write(&self, graph: &mut crate::graph::Graph, _: truetype::Tag) -> Result<()> {
+        // The count is computed, and the parameters are written as an object of their own.
+        let count = match u16::try_from(self.lookup_indices.len()) {
+            Ok(count) => count,
+            _ => raise!("found too many lookups in a feature"),
         };
-        tape.give(&offset)?;
-        tape.give(&count)?;
-        tape.give(&*self.lookup_indices)?;
-        if let Some(ref parameters) = self.parameters {
-            tape.give_bytes(parameters)?;
-        }
-        Ok(())
-    }
-}
-
-impl<'l> crate::walue::Read<'l> for Variations {
-    type Parameter = &'l [truetype::Tag];
-
-    fn read<T: crate::tape::Read>(tape: &mut T, tags: &'l [truetype::Tag]) -> Result<Self> {
-        let position = tape.position()?;
-        let major_version = tape.take()?;
-        let minor_version = tape.take()?;
-        if (major_version, minor_version) != (1, 0) {
-            raise!(
-                "found an unknown version of the feature variations ({major_version}.{minor_version})"
-            );
-        }
-        let count = tape.take::<u32>()?;
-        let records = (0..count)
-            .map(|_| tape.take_given((position, tags)))
-            .collect::<Result<Vec<_>>>()?;
-        Ok(Self {
-            major_version,
-            minor_version,
-            count,
-            records,
-        })
-    }
-}
-
-impl crate::value::Write for Variations {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        // The count and the offsets are computed, and the condition sets and the substitutions
-        // follow the records.
-        let mut chunks = Vec::with_capacity(2 * self.records.len());
-        for record in self.records.iter() {
-            chunks.push(crate::value::Write::to_bytes(&record.conditions)?);
-            chunks.push(crate::value::Write::to_bytes(&record.substitutions)?);
-        }
-        let (offsets, chunks) = crate::offset::arrange(8 + 8 * self.records.len(), chunks);
-        tape.give(&self.major_version)?;
-        tape.give(&self.minor_version)?;
-        tape.give(&crate::offset::widen(self.records.len())?)?;
-        for offset in offsets {
-            tape.give(&crate::offset::widen(offset)?)?;
-        }
-        for chunk in chunks {
-            tape.give_bytes(&chunk)?;
-        }
-        Ok(())
+        graph.put(&self.parameters)?;
+        graph.give(&count)?;
+        graph.give(&self.lookup_indices[..])
     }
 }
 

@@ -1,25 +1,22 @@
 //! Language systems.
 
+use bytewise::offset::Offset16;
+
 table! {
-    @write
     /// A language-system header.
     pub Header { // LangSysRecord
-        tag    (truetype::Tag), // langSysTag
-        offset (u16          ), // langSysOffset
+        tag    (truetype::Tag   ), // langSysTag
+        record (Offset16<Record>), // langSysOffset
     }
 }
 
 table! {
-    @write
     /// A language-system record.
     pub Record { // LangSys
-        lookup_order_offset    (u16) = { 0 }, // lookupOrderOffset
-        required_feature_index (u16), // requiredFeatureIndex
-        feature_index_count    (u16), // featureIndexCount
-
-        feature_indices (Vec<u16>) |this, tape| { // featureIndices
-            tape.take_given(this.feature_index_count as usize)
-        },
+        lookup_order_offset    (u16     ) = { 0 },               // lookupOrderOffset
+        required_feature_index (u16     ),                       // requiredFeatureIndex
+        feature_index_count    (u16     ),                       // featureIndexCount
+        feature_indices        (Vec<u16>) [feature_index_count], // featureIndices
     }
 }
 

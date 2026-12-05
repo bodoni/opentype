@@ -1,5 +1,7 @@
 use std::collections::BTreeSet;
 
+use bytewise::offset::{Offset16, Offset32};
+
 use crate::Result;
 use crate::layout::feature::Variations;
 use crate::layout::{feature, lookup, script};
@@ -7,25 +9,12 @@ use crate::layout::{feature, lookup, script};
 /// A layout directory.
 #[derive(Clone, Debug)]
 pub struct Table<T> {
-    pub major_version: u16,    // majorVersion
-    pub minor_version: u16,    // minorVersion
-    pub script_offset: u16,    // scriptListOffset
-    pub feature_offset: u16,   // featureListOffset
-    pub lookup_offset: u16,    // lookupListOffset
-    pub variation_offset: u32, // featureVariationsOffset
-
-    pub scripts: script::Records,
-    pub features: feature::Records,
-    pub lookups: lookup::Records<T>,
-    pub variations: Option<Variations>,
-}
-
-// The bytes of a lookup list with the positions of its stubs of extensions and the tables of the
-// extensions.
-struct Lookups {
-    bytes: Vec<u8>,
-    positions: Vec<usize>,
-    targets: Vec<Vec<u8>>,
+    pub major_version: u16,                       // majorVersion
+    pub minor_version: u16,                       // minorVersion
+    pub scripts: Offset16<script::Records>,       // scriptListOffset
+    pub features: Offset16<feature::Records>,     // featureListOffset
+    pub lookups: Offset16<lookup::Records<T>>,    // lookupListOffset
+    pub variations: Option<Offset32<Variations>>, // featureVariationsOffset
 }
 
 impl<T: lookup::Type> Table<T> {
@@ -37,11 +26,13 @@ impl<T: lookup::Type> Table<T> {
     pub fn lookup_indices(&self, tags: &BTreeSet<truetype::Tag>) -> BTreeSet<u16> {
         let count = self.lookups.records.len();
         let mut required = BTreeSet::new();
-        for record in self.scripts.records.iter() {
+        for header in self.scripts.headers.iter() {
+            let record = &header.record;
             for language in record
                 .default_language
                 .iter()
-                .chain(&record.language_records)
+                .map(|language| &**language)
+                .chain(record.language_headers.iter().map(|header| &*header.record))
             {
                 if language.required_feature_index != 0xFFFF {
                     required.insert(language.required_feature_index as usize);
@@ -50,13 +41,8 @@ impl<T: lookup::Type> Table<T> {
         }
         let mut referred = BTreeSet::new();
         let mut values = BTreeSet::new();
-        for (index, (header, record)) in self
-            .features
-            .headers
-            .iter()
-            .zip(&self.features.records)
-            .enumerate()
-        {
+        for (index, header) in self.features.headers.iter().enumerate() {
+            let record = &header.record;
             referred.extend(record.lookup_indices.iter().copied());
             if tags.contains(&header.tag) || required.contains(&index) {
                 values.extend(record.lookup_indices.iter().copied());
@@ -84,55 +70,32 @@ impl<T: lookup::Type> Table<T> {
     }
 }
 
-impl<U> crate::value::Read for Table<U>
-where
-    U: crate::walue::Read<'static, Parameter = u16>,
-{
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        let position = tape.position()?;
+impl<U: crate::graph::Read<u16>> crate::graph::Read for Table<U> {
+    fn read<T: crate::tape::Read>(tape: &mut T, base: u64, _: ()) -> Result<Self> {
         let major_version = tape.take()?;
         let minor_version = tape.take()?;
         match (major_version, minor_version) {
             (1, 0) | (1, 1) => {}
             value => raise!("found an unknown version of the directory table {value:?}"),
         }
-        let script_offset = tape.take()?;
-        let feature_offset = tape.take()?;
-        let lookup_offset = tape.take()?;
-        let variation_offset = match (major_version, minor_version) {
-            (1, 1) => tape.take()?,
-            _ => 0,
-        };
-        #[cfg(not(feature = "ignore-incomplete-directories"))]
-        let (scripts, features, lookups): (script::Records, feature::Records, _) = (
-            jump_take!(@unwrap tape, position, script_offset),
-            jump_take!(@unwrap tape, position, feature_offset),
-            jump_take!(@unwrap tape, position, lookup_offset),
-        );
-        #[cfg(feature = "ignore-incomplete-directories")]
-        let (scripts, features, lookups): (script::Records, feature::Records, _) = (
-            jump_take_maybe!(@unwrap tape, position, script_offset).unwrap_or_default(),
-            jump_take_maybe!(@unwrap tape, position, feature_offset).unwrap_or_default(),
-            jump_take_maybe!(@unwrap tape, position, lookup_offset).unwrap_or_default(),
-        );
-        let variations = if variation_offset > 0 {
-            tape.jump(position + variation_offset as u64)?;
+        let scripts = take(tape, base)?;
+        let features: Offset16<feature::Records> = take(tape, base)?;
+        let lookups = take(tape, base)?;
+        // The feature variations are read given the tags of the features, which the features
+        // they substitute are read given.
+        let variations = if minor_version >= 1 {
             let tags = features
                 .headers
                 .iter()
                 .map(|header| header.tag)
                 .collect::<Vec<_>>();
-            Some(tape.take_given(&tags[..])?)
+            crate::graph::Read::read(tape, base, &tags[..])?
         } else {
             None
         };
-        Ok(Table {
+        Ok(Self {
             major_version,
             minor_version,
-            script_offset,
-            feature_offset,
-            lookup_offset,
-            variation_offset,
             scripts,
             features,
             lookups,
@@ -141,139 +104,54 @@ where
     }
 }
 
-impl<U> crate::value::Write for Table<U>
-where
-    U: crate::value::Write + lookup::Type,
-{
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        // The offsets are computed, and the scripts, the features, the lookups, and the feature
-        // variations follow the header in this order. The version is 1.1 when there are feature
-        // variations and 1.0 otherwise. The tables of extensions are placed at the end, with
-        // identical ones placed once, so that the lookups stay within the reach of their 16-bit
-        // offsets.
-        let scripts = crate::value::Write::to_bytes(&self.scripts)?;
-        let features = crate::value::Write::to_bytes(&self.features)?;
-        let Lookups {
-            bytes: mut lookups,
-            positions: stubs,
-            targets,
-        } = arrange_lookups(&self.lookups)?;
-        let variations = self
-            .variations
-            .as_ref()
-            .map(crate::value::Write::to_bytes)
-            .transpose()?;
-        let start = if variations.is_some() { 14 } else { 10 };
-        let feature_offset = start + scripts.len();
-        let lookup_offset = feature_offset + features.len();
-        let variation_offset = lookup_offset + lookups.len();
-        let end = variation_offset + variations.as_ref().map(Vec::len).unwrap_or(0);
-        let (target_offsets, targets) = crate::offset::arrange(end, targets);
-        for (stub, target) in stubs.into_iter().zip(target_offsets) {
-            let offset = crate::offset::widen(target - (lookup_offset + stub))?;
-            lookups[(stub + 4)..(stub + 8)].copy_from_slice(&offset.to_be_bytes());
-        }
-        tape.give(&1u16)?;
-        tape.give(&(variations.is_some() as u16))?;
-        tape.give(&crate::offset::narrow(start)?)?;
-        tape.give(&crate::offset::narrow(feature_offset)?)?;
-        tape.give(&crate::offset::narrow(lookup_offset)?)?;
-        if variations.is_some() {
-            tape.give(&crate::offset::widen(variation_offset)?)?;
-        }
-        tape.give_bytes(&scripts)?;
-        tape.give_bytes(&features)?;
-        tape.give_bytes(&lookups)?;
-        if let Some(variations) = variations {
-            tape.give_bytes(&variations)?;
-        }
-        for target in targets {
-            tape.give_bytes(&target)?;
+impl<U: crate::graph::Read<u16>> crate::value::Read for Table<U> {
+    #[inline]
+    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
+        let base = tape.position()?;
+        crate::graph::Read::read(tape, base, ())
+    }
+}
+
+impl<U: crate::graph::Write> crate::graph::Write for Table<U> {
+    fn write(&self, graph: &mut crate::graph::Graph, _: ()) -> Result<()> {
+        // The feature variations are written given the tags of the features if the version
+        // requires.
+        graph.give(&self.major_version)?;
+        graph.give(&self.minor_version)?;
+        graph.put(&self.scripts)?;
+        graph.put(&self.features)?;
+        graph.put(&self.lookups)?;
+        if self.minor_version >= 1 {
+            let tags = self
+                .features
+                .headers
+                .iter()
+                .map(|header| header.tag)
+                .collect::<Vec<_>>();
+            graph.put_given(&self.variations, &tags[..])?;
         }
         Ok(())
     }
 }
 
-// Return the bytes of a lookup list in which extensions are stubs with their offsets left to be
-// filled in, together with the positions of the stubs relative to the start of the list and the
-// bytes of the tables of the extensions in the same order. The headers of the lookups are placed
-// first and their tables after them, with identical tables placed once, as compilers do, so that
-// each lookup reaches its tables with its 16-bit offsets regardless of the size of the others.
-fn arrange_lookups<U>(lookups: &lookup::Records<U>) -> Result<Lookups>
+impl<U: crate::graph::Write> crate::value::Write for Table<U> {
+    #[inline]
+    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
+        tape.give_bytes(&crate::graph::Write::to_bytes(self, ())?)
+    }
+}
+
+// Read an offset to a list, which is required unless incomplete directories are to be ignored, in
+// which case a null offset results in an empty list.
+fn take<T, U>(tape: &mut U, base: u64) -> Result<Offset16<T>>
 where
-    U: crate::value::Write + lookup::Type,
+    T: crate::graph::Read + Default,
+    U: crate::tape::Read,
 {
-    let mut tables = vec![];
-    let mut counts = Vec::with_capacity(lookups.records.len());
-    let mut targets = vec![];
-    let mut stubs = vec![];
-    for record in lookups.records.iter() {
-        for table in record.tables.iter() {
-            match table.extension() {
-                Some((r#type, inner)) => {
-                    // The stubs are made unique by their index, which is overwritten later, so
-                    // that they are not shared.
-                    let mut stub = vec![0, 1];
-                    stub.extend(r#type.to_be_bytes());
-                    stub.extend((targets.len() as u32).to_be_bytes());
-                    stubs.push(tables.len());
-                    targets.push(crate::value::Write::to_bytes(inner)?);
-                    tables.push(stub);
-                }
-                _ => tables.push(crate::value::Write::to_bytes(table)?),
-            }
-        }
-        counts.push(record.tables.len());
-    }
-    let mut header_offsets = Vec::with_capacity(counts.len());
-    let mut offset = 2 + 2 * counts.len();
-    for (record, count) in lookups.records.iter().zip(counts.iter()) {
-        header_offsets.push(offset);
-        offset += 6
-            + 2 * count
-            + if record.flags.has_mark_filtering() {
-                2
-            } else {
-                0
-            };
-    }
-    let (table_offsets, tables) = crate::offset::arrange(offset, tables);
-    let mut bytes = vec![];
-    bytes.extend(crate::offset::narrow(counts.len())?.to_be_bytes());
-    for offset in header_offsets.iter() {
-        bytes.extend(crate::offset::narrow(*offset)?.to_be_bytes());
-    }
-    let mut index = 0;
-    for ((record, count), header_offset) in lookups
-        .records
-        .iter()
-        .zip(counts.iter())
-        .zip(header_offsets.iter())
-    {
-        bytes.extend(record.r#type.to_be_bytes());
-        bytes.extend(record.flags.0.to_be_bytes());
-        bytes.extend(crate::offset::narrow(*count)?.to_be_bytes());
-        for table_offset in &table_offsets[index..(index + count)] {
-            bytes.extend(crate::offset::narrow(table_offset - header_offset)?.to_be_bytes());
-        }
-        if record.flags.has_mark_filtering() {
-            match record.mark_filtering_set {
-                Some(value) => bytes.extend(value.to_be_bytes()),
-                _ => raise!("found no mark-filtering set in a lookup"),
-            }
-        }
-        index += count;
-    }
-    for table in tables {
-        bytes.extend(table);
-    }
-    let positions = stubs
-        .into_iter()
-        .map(|index| table_offsets[index])
-        .collect();
-    Ok(Lookups {
-        bytes,
-        positions,
-        targets,
-    })
+    #[cfg(not(feature = "ignore-incomplete-directories"))]
+    return crate::graph::Read::read(tape, base, ());
+    #[cfg(feature = "ignore-incomplete-directories")]
+    return Ok(
+        <Option<Offset16<T>> as crate::graph::Read>::read(tape, base, ())?.unwrap_or_default(),
+    );
 }

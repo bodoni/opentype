@@ -150,9 +150,9 @@ mod source_serif {
             ],
         );
         let lookups = features
-            .records
+            .headers
             .iter()
-            .map(|record| record.lookup_index_count)
+            .map(|header| header.record.lookup_index_count)
             .collect::<Vec<_>>();
         #[rustfmt::skip]
         assert_eq!(
@@ -217,7 +217,7 @@ mod source_serif {
         );
         let record = &lookups.records[0];
         assert_eq!(record.tables.len(), 1);
-        match &record.tables[0] {
+        match &*record.tables[0] {
             &Type::SingleSubstitution(substitution::Single::Format2(ref table)) => {
                 assert_eq!(table.glyph_count, 61);
             }
@@ -225,7 +225,7 @@ mod source_serif {
         }
         let record = &lookups.records[17];
         assert_eq!(record.tables.len(), 1);
-        match &record.tables[0] {
+        match &*record.tables[0] {
             Type::LigatureSubstitution(table) => {
                 assert_eq!(table.record_count, 1);
                 let table = &table.records[0];
@@ -250,10 +250,11 @@ mod source_serif {
         assert!(scripts.get(Script::Default).is_some());
         assert!(scripts.get(Script::Latin).is_some());
         let tags = scripts
-            .records
+            .headers
             .iter()
-            .map(|record| {
-                record
+            .map(|header| {
+                header
+                    .record
                     .language_headers
                     .iter()
                     .map(|header| header.tag)
@@ -261,10 +262,10 @@ mod source_serif {
             })
             .collect::<Vec<_>>();
         assert_eq!(tags, &[vec![], tags![b"AZE ", b"CRT ", b"TRK "]]);
-        let record = &scripts.records[0];
+        let record = &*scripts.headers[0].record;
         assert!(record.default_language.is_some());
         assert_eq!(record.language_count, 0);
-        let record = &scripts.records[1];
+        let record = &*scripts.headers[1].record;
         assert_eq!(record.language_count, 3);
         assert!(record.get(Language::Turkish).is_some());
     }

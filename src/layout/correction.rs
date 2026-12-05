@@ -23,7 +23,6 @@ table! {
 }
 
 table! {
-    @write
     /// A variation correction.
     pub Variation { // VariationIndex
         outer_index (u16), // deltaSetOuterIndex
@@ -50,6 +49,8 @@ impl crate::value::Write for Record {
         }
     }
 }
+
+graph! { Record }
 
 impl Default for Record {
     #[inline]

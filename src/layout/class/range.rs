@@ -3,7 +3,6 @@
 use truetype::GlyphID;
 
 table! {
-    @write
     /// A range record of a glyph class.
     #[derive(Copy)]
     pub Record { // ClassRangeRecord

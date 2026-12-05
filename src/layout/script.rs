@@ -1,51 +1,32 @@
 //! The script list.
 
-use crate::Result;
+use bytewise::offset::Offset16;
+
 use crate::layout::language;
 
 table! {
-    @position
     /// A script list.
     pub Records { // ScriptList
-        count (u16), // scriptCount
-
-        headers (Vec<Header>) |this, tape, _| { // scriptRecords
-            tape.take_given(this.count as usize)
-        },
-
-        records (Vec<Record>) |this, tape, position| {
-            jump_take!(tape, position, this.count, i => this.headers[i].offset)
-        },
+        count   (u16        ),         // scriptCount
+        headers (Vec<Header>) [count], // scriptRecords
     }
 }
 
 table! {
     /// A script header.
-    #[derive(Copy)]
     pub Header { // ScriptRecord
-        tag    (truetype::Tag), // scriptTag
-        offset (u16          ), // scriptOffset
+        tag    (truetype::Tag   ), // scriptTag
+        record (Offset16<Record>), // scriptOffset
     }
 }
 
 table! {
-    @position
     /// A script record.
     pub Record { // Script
-        default_language_offset (u16), // defaultLangSysOffset
-        language_count          (u16), // langSysCount
-
-        language_headers (Vec<language::Header>) |this, tape, _| { // langSysRecords
-            tape.take_given(this.language_count as usize)
-        },
-
-        default_language (Option<language::Record>) |this, tape, position| {
-            jump_take_maybe!(tape, position, this.default_language_offset)
-        },
-
-        language_records (Vec<language::Record>) |this, tape, position| {
-            jump_take!(tape, position, this.language_count, i => this.language_headers[i].offset)
-        },
+        default_language (Option<Offset16<language::Record>>), // defaultLangSysOffset
+        language_count   (u16                               ), // langSysCount
+        language_headers (Vec<language::Header>             )  // langSysRecords
+                         [language_count],
     }
 }
 
@@ -55,9 +36,8 @@ impl Records {
         let tag = tag.into();
         self.headers
             .iter()
-            .enumerate()
-            .find(|(_, header)| header.tag == tag)
-            .map(|(i, _)| &self.records[i])
+            .find(|header| header.tag == tag)
+            .map(|header| &*header.record)
     }
 }
 
@@ -67,66 +47,8 @@ impl Record {
         let tag = tag.into();
         self.language_headers
             .iter()
-            .enumerate()
-            .find(|(_, header)| header.tag == tag)
-            .map(|(i, _)| &self.language_records[i])
-    }
-}
-
-impl crate::value::Write for Records {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        // The count and the offsets are computed, and the records follow the headers.
-        if self.headers.len() != self.records.len() {
-            raise!("found a malformed script list");
-        }
-        let records = self
-            .records
-            .iter()
-            .map(crate::value::Write::to_bytes)
-            .collect::<Result<Vec<_>>>()?;
-        let (offsets, records) = crate::offset::arrange(2 + 6 * records.len(), records);
-        tape.give(&crate::offset::narrow(offsets.len())?)?;
-        for (header, offset) in self.headers.iter().zip(offsets) {
-            tape.give(&header.tag)?;
-            tape.give(&crate::offset::narrow(offset)?)?;
-        }
-        for record in records {
-            tape.give_bytes(&record)?;
-        }
-        Ok(())
-    }
-}
-
-impl crate::value::Write for Record {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        // The count and the offsets are computed, and the default language and the other
-        // languages follow the headers in this order.
-        if self.language_headers.len() != self.language_records.len() {
-            raise!("found a malformed script");
-        }
-        let start = 4 + 6 * self.language_records.len();
-        let mut chunks = Vec::with_capacity(self.language_records.len() + 1);
-        if let Some(ref record) = self.default_language {
-            chunks.push(crate::value::Write::to_bytes(record)?);
-        }
-        for record in self.language_records.iter() {
-            chunks.push(crate::value::Write::to_bytes(record)?);
-        }
-        let (mut offsets, chunks) = crate::offset::arrange(start, chunks);
-        let default_offset = match self.default_language {
-            Some(_) => offsets.remove(0),
-            _ => 0,
-        };
-        tape.give(&crate::offset::narrow(default_offset)?)?;
-        tape.give(&crate::offset::narrow(offsets.len())?)?;
-        for (header, offset) in self.language_headers.iter().zip(offsets) {
-            tape.give(&header.tag)?;
-            tape.give(&crate::offset::narrow(offset)?)?;
-        }
-        for chunk in chunks {
-            tape.give_bytes(&chunk)?;
-        }
-        Ok(())
+            .find(|header| header.tag == tag)
+            .map(|header| &*header.record)
     }
 }
 

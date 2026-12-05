@@ -16,28 +16,20 @@ pub enum Record {
 }
 
 table! {
-    @write
     /// A glyph coverage in format 1.
     pub Format1 { // CoverageFormat1
-        format      (u16), // coverageFormat
-        glyph_count (u16), // glyphCount
-
-        glyph_ids (Vec<GlyphID>) |this, tape| { // glyphArray
-            tape.take_given(this.glyph_count as usize)
-        },
+        format      (u16         ),               // coverageFormat
+        glyph_count (u16         ),               // glyphCount
+        glyph_ids   (Vec<GlyphID>) [glyph_count], // glyphArray
     }
 }
 
 table! {
-    @write
     /// A glyph coverage in format 2.
     pub Format2 { // CoverageFormat2
-        format      (u16), // coverageFormat
-        range_count (u16), // rangeCount
-
-        ranges (Vec<range::Record>) |this, tape| { // rangeRecords
-            tape.take_given(this.range_count as usize)
-        },
+        format      (u16               ),               // coverageFormat
+        range_count (u16               ),               // rangeCount
+        ranges      (Vec<range::Record>) [range_count], // rangeRecords
     }
 }
 
@@ -109,6 +101,8 @@ impl crate::value::Write for Record {
         }
     }
 }
+
+graph! { Record }
 
 #[cfg(test)]
 mod tests {

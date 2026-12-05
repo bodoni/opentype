@@ -55,6 +55,7 @@ pub enum Header {
 }
 
 table! {
+    @read
     /// The header of a color-glyphs table of version 0.
     #[derive(Copy)]
     pub Header0 {
@@ -67,6 +68,7 @@ table! {
 }
 
 table! {
+    @read
     /// The header of a color-glyphs table of version 1.
     #[derive(Copy)]
     pub Header1 {
@@ -199,8 +201,8 @@ impl crate::value::Read for Table {
                 header.layer_count,
             ),
         };
-        let glyphs = jump_take_given!(@unwrap tape, position, glyph_offset, glyph_count as usize);
-        let layers = jump_take_given!(@unwrap tape, position, layer_offset, layer_count as usize);
+        let glyphs = tape.jump_take_given(position, glyph_offset, glyph_count as usize)?;
+        let layers = tape.jump_take_given(position, layer_offset, layer_count as usize)?;
         let mut table = Self {
             header,
             glyphs,
@@ -216,11 +218,11 @@ impl crate::value::Read for Table {
             Header::Version0(_) => return Ok(table),
             Header::Version1(header) => header,
         };
-        table.glyph_paints = jump_take_maybe!(@unwrap tape, position, header.glyph_paint_offset);
-        table.layer_paints = jump_take_maybe!(@unwrap tape, position, header.layer_paint_offset);
-        table.clips = jump_take_maybe!(@unwrap tape, position, header.clip_offset);
-        table.map = jump_take_maybe!(@unwrap tape, position, header.map_offset);
-        table.variations = jump_take_maybe!(@unwrap tape, position, header.variation_offset);
+        table.glyph_paints = tape.jump_take_maybe(position, header.glyph_paint_offset)?;
+        table.layer_paints = tape.jump_take_maybe(position, header.layer_paint_offset)?;
+        table.clips = tape.jump_take_maybe(position, header.clip_offset)?;
+        table.map = tape.jump_take_maybe(position, header.map_offset)?;
+        table.variations = tape.jump_take_maybe(position, header.variation_offset)?;
 
         // The paints form a graph where a paint can be referenced more than once. Each one is
         // read only once.

@@ -1,6 +1,7 @@
 //! Colors.
 
 table! {
+    @read
     /// A color record.
     #[derive(Copy)]
     pub Record { // ColorRecord

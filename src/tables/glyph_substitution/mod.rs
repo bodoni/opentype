@@ -165,31 +165,21 @@ impl crate::layout::lookup::Type for Type {
 
     fn extension(&self) -> Option<(u16, &Self)> {
         match self {
-            Self::ExtensionSubstitution(table) => Some((table.r#type, &table.table)),
+            Self::ExtensionSubstitution(table) => Some((table.r#type, &**table.table)),
             _ => None,
         }
     }
 }
 
-impl crate::value::Write for Type {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        match self {
-            Self::SingleSubstitution(value) => tape.give(value),
-            Self::MultipleSubstitution(value) => tape.give(value),
-            Self::AlternateSubstitution(value) => tape.give(value),
-            Self::LigatureSubstitution(value) => tape.give(value),
-            Self::ContextualSubstitution(value) => tape.give(value),
-            Self::ChainedContextualSubstitution(value) => tape.give(value),
-            Self::ExtensionSubstitution(value) => tape.give(value),
-            Self::ReverseChainedContextualSubstitution(value) => tape.give(value),
-        }
+impl Default for Type {
+    #[inline]
+    fn default() -> Self {
+        Self::SingleSubstitution(substitution::Single::Format1(Default::default()))
     }
 }
 
-impl crate::walue::Read<'static> for Type {
-    type Parameter = u16;
-
-    fn read<T: crate::tape::Read>(tape: &mut T, r#type: u16) -> Result<Self> {
+impl crate::graph::Read<u16> for Type {
+    fn read<T: crate::tape::Read>(tape: &mut T, _: u64, r#type: u16) -> Result<Self> {
         Ok(match r#type {
             1 => Self::SingleSubstitution(tape.take()?),
             2 => Self::MultipleSubstitution(tape.take()?),
@@ -197,9 +187,35 @@ impl crate::walue::Read<'static> for Type {
             4 => Self::LigatureSubstitution(tape.take()?),
             5 => Self::ContextualSubstitution(tape.take()?),
             6 => Self::ChainedContextualSubstitution(tape.take()?),
-            7 => Self::ExtensionSubstitution(tape.take()?),
+            7 => {
+                // An extension cannot refer to another extension.
+                if tape.stay(|tape| tape.take::<[u8; 4]>())?[2..] == [0, 7] {
+                    raise!("found a malformed extension substitution");
+                }
+                Self::ExtensionSubstitution(tape.take()?)
+            }
             8 => Self::ReverseChainedContextualSubstitution(tape.take()?),
             value => raise!("found an unknown type of glyph substitution ({value})"),
         })
+    }
+}
+
+variants! {
+    Type {
+        SingleSubstitution,
+        MultipleSubstitution,
+        AlternateSubstitution,
+        LigatureSubstitution,
+        ContextualSubstitution,
+        ChainedContextualSubstitution,
+        ExtensionSubstitution,
+        ReverseChainedContextualSubstitution,
+    }
+}
+
+impl crate::graph::Write<u16> for Type {
+    #[inline]
+    fn write(&self, graph: &mut crate::graph::Graph, _: u16) -> Result<()> {
+        graph.put(self)
     }
 }

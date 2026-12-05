@@ -1,7 +1,6 @@
 //! Actions.
 
 table! {
-    @write
     /// A sequence-lookup record.
     #[derive(Copy)]
     pub Record { // SequenceLookupRecord

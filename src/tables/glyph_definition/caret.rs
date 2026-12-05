@@ -1,5 +1,7 @@
 //! Carets.
 
+use bytewise::offset::Offset16;
+
 use crate::Result;
 use crate::layout::correction;
 
@@ -15,7 +17,6 @@ pub enum Record {
 }
 
 table! {
-    @write
     /// A ligature caret in format 1.
     #[derive(Copy)]
     pub Format1 { // CaretValueFormat1
@@ -25,7 +26,6 @@ table! {
 }
 
 table! {
-    @write
     /// A ligature caret in format 2.
     #[derive(Copy)]
     pub Format2 { // CaretValueFormat2
@@ -35,16 +35,11 @@ table! {
 }
 
 table! {
-    @position
     /// A ligature caret in format 3.
     pub Format3 { // CaretValueFormat3
-        format            (u16), // caretValueFormat
-        coordinate        (i16), // coordinate
-        correction_offset (u16), // deviceOffset
-
-        correction (correction::Record) |this, tape, position| {
-            jump_take!(tape, position, this.correction_offset)
-        },
+        format     (u16                         ), // caretValueFormat
+        coordinate (i16                         ), // coordinate
+        correction (Offset16<correction::Record>), // deviceOffset
     }
 }
 
@@ -59,22 +54,6 @@ impl crate::value::Read for Record {
     }
 }
 
-impl crate::value::Write for Record {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        match self {
-            Self::Format1(value) => tape.give(value),
-            Self::Format2(value) => tape.give(value),
-            Self::Format3(value) => tape.give(value),
-        }
-    }
-}
+graph! { @read Record }
 
-impl crate::value::Write for Format3 {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        // The correction follows the fields, and its offset is computed.
-        tape.give(&self.format)?;
-        tape.give(&self.coordinate)?;
-        tape.give(&6u16)?;
-        tape.give(&self.correction)
-    }
-}
+variants! { Record { Format1, Format2, Format3 } }

@@ -18,6 +18,7 @@ table! {
 }
 
 table! {
+    @read
     /// The header of a font-variations table.
     #[derive(Copy)]
     pub Header {

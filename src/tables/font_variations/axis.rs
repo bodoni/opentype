@@ -4,6 +4,7 @@ use truetype::tables::names::NameID;
 use truetype::{Tag, q32};
 
 table! {
+    @read
     /// An axis record of a font-variations table.
     #[derive(Copy)]
     pub Record { // VariationAxisRecord

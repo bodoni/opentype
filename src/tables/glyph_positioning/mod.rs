@@ -46,16 +46,21 @@ impl crate::layout::lookup::Type for Type {
 
     fn extension(&self) -> Option<(u16, &Self)> {
         match self {
-            Self::ExtensionPositioning(table) => Some((table.r#type, &table.table)),
+            Self::ExtensionPositioning(table) => Some((table.r#type, &**table.table)),
             _ => None,
         }
     }
 }
 
-impl crate::walue::Read<'static> for Type {
-    type Parameter = u16;
+impl Default for Type {
+    #[inline]
+    fn default() -> Self {
+        Self::SingleAdjustment(adjustment::Single::Format1(Default::default()))
+    }
+}
 
-    fn read<T: crate::tape::Read>(tape: &mut T, r#type: u16) -> Result<Self> {
+impl crate::graph::Read<u16> for Type {
+    fn read<T: crate::tape::Read>(tape: &mut T, _: u64, r#type: u16) -> Result<Self> {
         Ok(match r#type {
             1 => Self::SingleAdjustment(tape.take()?),
             2 => Self::PairAdjustment(tape.take()?),
@@ -65,25 +70,36 @@ impl crate::walue::Read<'static> for Type {
             6 => Self::MarkToMarkAttachment(tape.take()?),
             7 => Self::ContextualPositioning(tape.take()?),
             8 => Self::ChainedContextualPositioning(tape.take()?),
-            9 => Self::ExtensionPositioning(tape.take()?),
+            9 => {
+                // An extension cannot refer to another extension.
+                if tape.stay(|tape| tape.take::<[u8; 4]>())?[2..] == [0, 9] {
+                    raise!("found a malformed extension positioning");
+                }
+                Self::ExtensionPositioning(tape.take()?)
+            }
             value => raise!("found an unknown type of glyph positioning ({value})"),
         })
     }
 }
 
-impl crate::value::Write for Type {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        match self {
-            Self::SingleAdjustment(value) => tape.give(value),
-            Self::PairAdjustment(value) => tape.give(value),
-            Self::CursiveAttachment(value) => tape.give(value),
-            Self::MarkToBaseAttachment(value) => tape.give(value),
-            Self::MarkToLigatureAttachment(value) => tape.give(value),
-            Self::MarkToMarkAttachment(value) => tape.give(value),
-            Self::ContextualPositioning(value) => tape.give(value),
-            Self::ChainedContextualPositioning(value) => tape.give(value),
-            Self::ExtensionPositioning(value) => tape.give(value),
-        }
+variants! {
+    Type {
+        SingleAdjustment,
+        PairAdjustment,
+        CursiveAttachment,
+        MarkToBaseAttachment,
+        MarkToLigatureAttachment,
+        MarkToMarkAttachment,
+        ContextualPositioning,
+        ChainedContextualPositioning,
+        ExtensionPositioning,
+    }
+}
+
+impl crate::graph::Write<u16> for Type {
+    #[inline]
+    fn write(&self, graph: &mut crate::graph::Graph, _: u16) -> Result<()> {
+        graph.put(self)
     }
 }
 
@@ -92,8 +108,8 @@ mod tests {
     use std::io::Cursor;
 
     use super::{Type, adjustment};
+    use crate::graph::Read;
     use crate::layout::coverage;
-    use crate::walue::Read;
 
     macro_rules! ok(($result:expr) => ($result.unwrap()));
 
@@ -109,17 +125,16 @@ mod tests {
         ];
         let mut tape = Cursor::new(data);
         tape.set_position(2);
-        let table = match ok!(Type::read(&mut tape, 9)) {
+        let table = match ok!(Type::read(&mut tape, 2, 9)) {
             Type::ExtensionPositioning(table) => table,
             _ => unreachable!(),
         };
         assert_eq!(table.format, 1);
         assert_eq!(table.r#type, 1);
-        assert_eq!(table.offset, 10);
-        match &*table.table {
+        match &**table.table {
             Type::SingleAdjustment(adjustment::Single::Format1(table)) => {
-                assert_eq!(table.value.x_advance, Some(5));
-                match &table.coverage {
+                assert_eq!(table.value.x_advance, 5);
+                match &*table.coverage {
                     coverage::Record::Format1(coverage) => assert_eq!(coverage.glyph_ids, [10, 11]),
                     _ => unreachable!(),
                 }
@@ -134,6 +149,6 @@ mod tests {
             0, 1, 0, 8, 0, 4, 0, 5, // SinglePosFormat1
             0, 1, 0, 2, 0, 10, 0, 11, // CoverageFormat1
         ];
-        assert!(Type::read(&mut Cursor::new(data), 9).is_err());
+        assert!(Type::read(&mut Cursor::new(data), 0, 9).is_err());
     }
 }

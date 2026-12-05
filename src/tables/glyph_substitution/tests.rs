@@ -4,7 +4,9 @@ use super::{Table, Type, alternate, ligature, sequence, substitution};
 use crate::layout::context::action;
 use crate::layout::lookup::{Record, Records};
 use crate::layout::{context, coverage, feature, language, script};
-use crate::walue::Read;
+use bytewise::offset::{Offset16, Offset32};
+
+use crate::graph::Read;
 
 macro_rules! ok(($result:expr) => ($result.unwrap()));
 
@@ -20,48 +22,47 @@ fn closure() {
         Type::ExtensionSubstitution(substitution::Extension {
             format: 1,
             r#type: 1,
-            offset: 0,
-            table: Box::new(Type::SingleSubstitution(substitution::Single::Format1(
-                substitution::Single1 {
+            table: Offset32(Box::new(Type::SingleSubstitution(
+                substitution::Single::Format1(substitution::Single1 {
                     coverage: cover(&[40]),
                     delta_glyph_id: -35,
                     ..Default::default()
-                },
+                }),
             ))),
         }),
         Type::LigatureSubstitution(substitution::Ligature {
             coverage: cover(&[21]),
-            records: vec![ligature::Records {
+            records: vec![Offset16(ligature::Records {
                 records: vec![
-                    ligature::Record {
+                    Offset16(ligature::Record {
                         glyph_id: 40,
                         glyph_ids: vec![22],
                         ..Default::default()
-                    },
-                    ligature::Record {
+                    }),
+                    Offset16(ligature::Record {
                         glyph_id: 41,
                         glyph_ids: vec![22, 99],
                         ..Default::default()
-                    },
+                    }),
                 ],
                 ..Default::default()
-            }],
+            })],
             ..Default::default()
         }),
         Type::AlternateSubstitution(substitution::Alternate {
             coverage: cover(&[3]),
-            records: vec![alternate::Record {
+            records: vec![Offset16(alternate::Record {
                 glyph_ids: vec![30, 31],
                 ..Default::default()
-            }],
+            })],
             ..Default::default()
         }),
         Type::MultipleSubstitution(substitution::Multiple {
             coverage: cover(&[20]),
-            records: vec![sequence::Record {
+            records: vec![Offset16(sequence::Record {
                 glyph_ids: vec![21, 22],
                 ..Default::default()
-            }],
+            })],
             ..Default::default()
         }),
         Type::SingleSubstitution(substitution::Single::Format2(substitution::Single2 {
@@ -78,27 +79,23 @@ fn closure() {
     let table = Table {
         major_version: 1,
         minor_version: 0,
-        script_offset: 0,
-        feature_offset: 0,
-        lookup_offset: 0,
-        variation_offset: 0,
         scripts: Default::default(),
         features: Default::default(),
-        lookups: Records {
+        lookups: Offset16(Records {
             count: tables.len() as u16,
-            offsets: vec![],
             records: tables
                 .into_iter()
-                .map(|table| Record {
-                    r#type: 0,
-                    flags: Default::default(),
-                    table_count: 1,
-                    table_offsets: vec![],
-                    mark_filtering_set: None,
-                    tables: vec![table],
+                .map(|table| {
+                    Offset16(Record {
+                        r#type: 0,
+                        flags: Default::default(),
+                        table_count: 1,
+                        tables: vec![Offset16(table)],
+                        mark_filtering_set: None,
+                    })
                 })
                 .collect(),
-        },
+        }),
         variations: None,
     };
 
@@ -110,12 +107,12 @@ fn closure() {
     assert_eq!(table.closure(&[3, 4].into()), [3, 4, 30, 31].into());
     assert_eq!(table.closure(&[13, 99].into()), [13, 23, 99].into());
 
-    fn cover(glyph_ids: &[u16]) -> coverage::Record {
-        coverage::Record::Format1(coverage::Format1 {
+    fn cover(glyph_ids: &[u16]) -> Offset16<coverage::Record> {
+        Offset16(coverage::Record::Format1(coverage::Format1 {
             format: 1,
             glyph_count: glyph_ids.len() as u16,
             glyph_ids: glyph_ids.to_vec(),
-        })
+        }))
     }
 }
 
@@ -131,17 +128,16 @@ fn extension_substitution() {
     ];
     let mut tape = Cursor::new(data);
     tape.set_position(2);
-    let table = match ok!(Type::read(&mut tape, 7)) {
+    let table = match ok!(Type::read(&mut tape, 2, 7)) {
         Type::ExtensionSubstitution(table) => table,
         _ => unreachable!(),
     };
     assert_eq!(table.format, 1);
     assert_eq!(table.r#type, 1);
-    assert_eq!(table.offset, 10);
-    match &*table.table {
+    match &**table.table {
         Type::SingleSubstitution(substitution::Single::Format1(table)) => {
             assert_eq!(table.delta_glyph_id, 5);
-            match &table.coverage {
+            match &*table.coverage {
                 coverage::Record::Format1(coverage) => assert_eq!(coverage.glyph_ids, [10, 11]),
                 _ => unreachable!(),
             }
@@ -156,7 +152,7 @@ fn extension_substitution() {
         0, 1, 0, 6, 0, 5, // SingleSubstFormat1
         0, 1, 0, 2, 0, 10, 0, 11, // CoverageFormat1
     ];
-    assert!(Type::read(&mut Cursor::new(data), 7).is_err());
+    assert!(Type::read(&mut Cursor::new(data), 0, 7).is_err());
 }
 
 #[test]
@@ -187,59 +183,50 @@ fn lookup_indices() {
     let table = Table {
         major_version: 1,
         minor_version: 0,
-        script_offset: 0,
-        feature_offset: 0,
-        lookup_offset: 0,
-        variation_offset: 0,
-        scripts: script::Records {
+        scripts: Offset16(script::Records {
             count: 1,
             headers: vec![script::Header {
                 tag: truetype::Tag(*b"DFLT"),
-                offset: 0,
-            }],
-            records: vec![script::Record {
-                default_language: Some(language::Record {
-                    required_feature_index: 3,
-                    feature_index_count: 3,
-                    feature_indices: vec![0, 1, 2],
+                record: Offset16(script::Record {
+                    default_language: Some(Offset16(language::Record {
+                        required_feature_index: 3,
+                        feature_index_count: 3,
+                        feature_indices: vec![0, 1, 2],
+                        ..Default::default()
+                    })),
                     ..Default::default()
                 }),
-                ..Default::default()
             }],
-        },
-        features: feature::Records {
+        }),
+        features: Offset16(feature::Records {
             count: features.len() as u16,
             headers: features
                 .iter()
-                .map(|(tag, _)| feature::Header {
+                .map(|(tag, indices)| feature::Header {
                     tag: truetype::Tag(**tag),
-                    offset: 0,
+                    record: Offset16(feature::Record {
+                        lookup_index_count: indices.len() as u16,
+                        lookup_indices: indices.clone(),
+                        ..Default::default()
+                    }),
                 })
                 .collect(),
-            records: features
-                .iter()
-                .map(|(_, indices)| feature::Record {
-                    lookup_index_count: indices.len() as u16,
-                    lookup_indices: indices.clone(),
-                    ..Default::default()
-                })
-                .collect(),
-        },
-        lookups: Records {
+        }),
+        lookups: Offset16(Records {
             count: tables.len() as u16,
-            offsets: vec![],
             records: tables
                 .into_iter()
-                .map(|table| Record {
-                    r#type: 0,
-                    flags: Default::default(),
-                    table_count: 1,
-                    table_offsets: vec![],
-                    mark_filtering_set: None,
-                    tables: vec![table],
+                .map(|table| {
+                    Offset16(Record {
+                        r#type: 0,
+                        flags: Default::default(),
+                        table_count: 1,
+                        tables: vec![Offset16(table)],
+                        mark_filtering_set: None,
+                    })
                 })
                 .collect(),
-        },
+        }),
         variations: None,
     };
     let lookup_indices = |tags: &[&[u8; 4]]| {

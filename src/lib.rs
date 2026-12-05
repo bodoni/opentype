@@ -32,17 +32,11 @@
 pub extern crate postscript;
 pub extern crate truetype;
 
-#[macro_use(
-    choices,
-    dereference,
-    flags,
-    jump_take,
-    jump_take_maybe,
-    jump_take_given,
-    raise,
-    table
-)]
-extern crate typeface;
+#[macro_use(choices, dereference, flags, graph, raise, table)]
+extern crate bytewise;
+
+#[macro_use]
+mod macros;
 
 pub mod layout;
 pub mod tables;
@@ -53,7 +47,7 @@ mod font;
 mod offset;
 mod table;
 
-pub use typeface::{Error, Result, tape, value, walue};
+pub use bytewise::{Error, Result, graph, tape, value, walue};
 
 pub use file::File;
 pub use font::Font;

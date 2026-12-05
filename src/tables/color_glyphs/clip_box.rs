@@ -12,7 +12,6 @@ pub enum Record {
 }
 
 table! {
-    @write
     /// A clip box in format 1.
     #[derive(Copy)]
     pub Format1 { // ClipBoxFormat1
@@ -25,7 +24,6 @@ table! {
 }
 
 table! {
-    @write
     /// A clip box in format 2.
     #[derive(Copy)]
     pub Format2 { // ClipBoxFormat2

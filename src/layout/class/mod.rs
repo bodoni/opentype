@@ -16,29 +16,21 @@ pub enum Record {
 }
 
 table! {
-    @write
     /// A glyph class in format 1.
     pub Format1 { // ClassDefFormat1
-        format         (u16    ), // classFormat
-        start_glyph_id (GlyphID), // startGlyphID
-        glyph_count    (u16    ), // glyphCount
-
-        indices (Vec<u16>) |this, tape| { // classValueArray
-            tape.take_given(this.glyph_count as usize)
-        },
+        format         (u16     ),               // classFormat
+        start_glyph_id (GlyphID ),               // startGlyphID
+        glyph_count    (u16     ),               // glyphCount
+        indices        (Vec<u16>) [glyph_count], // classValueArray
     }
 }
 
 table! {
-    @write
     /// A glyph class in format 2.
     pub Format2 { // ClassDefFormat2
-        format      (u16), // classFormat
-        range_count (u16), // classRangeCount
-
-        ranges (Vec<range::Record>) |this, tape| { // classRangeRecords
-            tape.take_given(this.range_count as usize)
-        },
+        format      (u16               ),               // classFormat
+        range_count (u16               ),               // classRangeCount
+        ranges      (Vec<range::Record>) [range_count], // classRangeRecords
     }
 }
 
@@ -111,6 +103,8 @@ impl crate::value::Write for Record {
         }
     }
 }
+
+graph! { Record }
 
 #[cfg(test)]
 mod tests {

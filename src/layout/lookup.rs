@@ -2,29 +2,27 @@
 
 use std::collections::BTreeSet;
 
+use bytewise::offset::Offset16;
+
 use crate::Result;
 
 /// A lookup list.
 #[derive(Clone, Debug)]
-#[rustfmt::skip]
-pub struct Records<T> { // LookupList
-    pub count: u16, // lookupCount
-    pub offsets: Vec<u16>, // lookupOffsets
-
-    pub records: Vec<Record<T>>,
+pub struct Records<T> {
+    // LookupList
+    pub count: u16,                        // lookupCount
+    pub records: Vec<Offset16<Record<T>>>, // lookupOffsets
 }
 
 /// A lookup record.
 #[derive(Clone, Debug)]
-#[rustfmt::skip]
-pub struct Record<T> { // Lookup
-    pub r#type: u16, // lookupType
-    pub flags: Flags, // lookupFlag
-    pub table_count: u16, // subTableCount
-    pub table_offsets: Vec<u16>, // subTableOffsets
+pub struct Record<T> {
+    // Lookup
+    pub r#type: u16,                     // lookupType
+    pub flags: Flags,                    // lookupFlag
+    pub table_count: u16,                // subTableCount
+    pub tables: Vec<Offset16<T>>,        // subtableOffsets
     pub mark_filtering_set: Option<u16>, // markFilteringSet
-
-    pub tables: Vec<T>,
 }
 
 /// A type of lookup.
@@ -55,107 +53,72 @@ impl<T> Default for Records<T> {
     fn default() -> Self {
         Self {
             count: 0,
-            offsets: vec![],
             records: vec![],
         }
     }
 }
 
-impl<U> crate::value::Read for Records<U>
-where
-    U: crate::walue::Read<'static, Parameter = u16>,
-{
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        let position = tape.position()?;
+impl<T: crate::graph::Read<u16>> crate::graph::Read for Records<T> {
+    fn read<U: crate::tape::Read>(tape: &mut U, base: u64, _: ()) -> Result<Self> {
         let count = tape.take::<u16>()?;
-        let offsets: Vec<u16> = tape.take_given(count as usize)?;
-        let records = jump_take!(@unwrap tape, position, count, offsets);
-        Ok(Records {
-            count,
-            offsets,
-            records,
-        })
+        let records = (0..count)
+            .map(|_| crate::graph::Read::read(tape, base, ()))
+            .collect::<Result<_>>()?;
+        Ok(Self { count, records })
     }
 }
 
-impl<U> crate::value::Read for Record<U>
-where
-    U: crate::walue::Read<'static, Parameter = u16>,
-{
-    fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
-        let position = tape.position()?;
+impl<T: crate::graph::Read<u16>> crate::graph::Read for Record<T> {
+    fn read<U: crate::tape::Read>(tape: &mut U, base: u64, _: ()) -> Result<Self> {
         let r#type = tape.take()?;
         let flags = tape.take::<Flags>()?;
         let table_count = tape.take::<u16>()?;
-        let table_offsets: Vec<u16> = tape.take_given(table_count as usize)?;
+        let tables = (0..table_count)
+            .map(|_| crate::graph::Read::read(tape, base, r#type))
+            .collect::<Result<_>>()?;
         let mark_filtering_set = if flags.has_mark_filtering() {
             Some(tape.take()?)
         } else {
             None
         };
-        let tables = jump_take_given!(@unwrap tape, position, table_count, table_offsets, r#type);
-        Ok(Record {
+        Ok(Self {
             r#type,
             flags,
             table_count,
-            table_offsets,
-            mark_filtering_set,
             tables,
+            mark_filtering_set,
         })
     }
 }
 
-impl<U: crate::value::Write> crate::value::Write for Records<U> {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        // The count and the offsets are computed, and the records follow the offsets.
-        let records = self
-            .records
-            .iter()
-            .map(crate::value::Write::to_bytes)
-            .collect::<Result<Vec<_>>>()?;
-        let (offsets, records) = crate::offset::arrange(2 + 2 * records.len(), records);
-        tape.give(&crate::offset::narrow(offsets.len())?)?;
-        for offset in offsets {
-            tape.give(&crate::offset::narrow(offset)?)?;
-        }
-        for record in records {
-            tape.give_bytes(&record)?;
+impl<T: crate::graph::Write> crate::graph::Write for Records<T> {
+    fn write(&self, graph: &mut crate::graph::Graph, _: ()) -> Result<()> {
+        // The count is computed.
+        graph.give(&count(self.records.len())?)?;
+        graph.put(&self.records)
+    }
+}
+
+impl<T: crate::graph::Write> crate::graph::Write for Record<T> {
+    fn write(&self, graph: &mut crate::graph::Graph, _: ()) -> Result<()> {
+        // The count is computed, and the mark-filtering set is written as the flags require.
+        graph.give(&self.r#type)?;
+        graph.give(&self.flags)?;
+        graph.give(&count(self.tables.len())?)?;
+        graph.put(&self.tables)?;
+        if self.flags.has_mark_filtering() {
+            match self.mark_filtering_set {
+                Some(value) => graph.give(&value)?,
+                _ => raise!("found no mark-filtering set in a lookup"),
+            }
         }
         Ok(())
     }
 }
 
-impl<U: crate::value::Write> crate::value::Write for Record<U> {
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        // The count and the offsets are computed, and the tables follow the offsets.
-        let tables = self
-            .tables
-            .iter()
-            .map(crate::value::Write::to_bytes)
-            .collect::<Result<Vec<_>>>()?;
-        let start = 6
-            + 2 * tables.len()
-            + if self.flags.has_mark_filtering() {
-                2
-            } else {
-                0
-            };
-        let (offsets, tables) = crate::offset::arrange(start, tables);
-        tape.give(&self.r#type)?;
-        tape.give(&self.flags)?;
-        tape.give(&crate::offset::narrow(offsets.len())?)?;
-        for offset in offsets {
-            tape.give(&crate::offset::narrow(offset)?)?;
-        }
-        if self.flags.has_mark_filtering() {
-            match self.mark_filtering_set {
-                Some(value) => tape.give(&value)?,
-                _ => raise!("found no mark-filtering set in a lookup"),
-            }
-        }
-        for table in tables {
-            tape.give_bytes(&table)?;
-        }
-        Ok(())
+fn count(value: usize) -> Result<u16> {
+    match u16::try_from(value) {
+        Ok(value) => Ok(value),
+        _ => raise!("found too many entries in a lookup list"),
     }
 }

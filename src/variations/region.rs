@@ -5,7 +5,6 @@ use truetype::q16;
 use crate::Result;
 
 table! {
-    @write
     /// Variation regions.
     pub Records { // VariationRegionList
         axis_count   (u16), // axisCount
@@ -32,7 +31,6 @@ table! {
 }
 
 table! {
-    @write
     /// Coordinates of a variation region along an axis.
     #[derive(Copy)]
     pub Coordinates { // RegionAxisCoordinates
@@ -48,3 +46,5 @@ impl crate::value::Write for Record {
         tape.give(&*self.coordinates)
     }
 }
+
+graph! { @write Record }

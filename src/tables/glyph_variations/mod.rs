@@ -17,7 +17,6 @@ table! {
 }
 
 table! {
-    @write
     /// The header of a glyph-variations table.
     #[derive(Copy)]
     pub Header {

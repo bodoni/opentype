@@ -39,6 +39,7 @@ pub enum Record {
 }
 
 table! {
+    @read
     /// A paint referring to layer paints.
     #[derive(Copy)]
     pub LayerReference { // PaintColrLayers
@@ -49,6 +50,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint with a solid color.
     #[derive(Copy)]
     pub Solid { // PaintSolid, PaintVarSolid
@@ -63,7 +65,7 @@ table! {
 }
 
 table! {
-    @position
+    @read
     /// A paint with a linear gradient.
     pub LinearGradient { // PaintLinearGradient, PaintVarLinearGradient
         format            (u8 ), // format
@@ -80,13 +82,13 @@ table! {
         },
 
         color_line (color_line::Record) |this, tape, position| {
-            jump_take_given!(tape, position, this.color_line_offset.0, this.format == 5)
+            tape.jump_take_given(position, this.color_line_offset.0, this.format == 5)
         },
     }
 }
 
 table! {
-    @position
+    @read
     /// A paint with a radial gradient.
     pub RadialGradient { // PaintRadialGradient, PaintVarRadialGradient
         format            (u8 ), // format
@@ -103,13 +105,13 @@ table! {
         },
 
         color_line (color_line::Record) |this, tape, position| {
-            jump_take_given!(tape, position, this.color_line_offset.0, this.format == 7)
+            tape.jump_take_given(position, this.color_line_offset.0, this.format == 7)
         },
     }
 }
 
 table! {
-    @position
+    @read
     /// A paint with a sweep gradient.
     pub SweepGradient { // PaintSweepGradient, PaintVarSweepGradient
         format            (u8 ), // format
@@ -124,12 +126,13 @@ table! {
         },
 
         color_line (color_line::Record) |this, tape, position| {
-            jump_take_given!(tape, position, this.color_line_offset.0, this.format == 9)
+            tape.jump_take_given(position, this.color_line_offset.0, this.format == 9)
         },
     }
 }
 
 table! {
+    @read
     /// A paint filling a glyph with another paint.
     #[derive(Copy)]
     pub Glyph { // PaintGlyph
@@ -140,6 +143,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint referring to a glyph paint.
     #[derive(Copy)]
     pub GlyphReference { // PaintColrGlyph
@@ -149,7 +153,7 @@ table! {
 }
 
 table! {
-    @position
+    @read
     /// A paint applying an affine transformation.
     #[derive(Copy)]
     pub Transform { // PaintTransform, PaintVarTransform
@@ -158,12 +162,13 @@ table! {
         transform_offset (u24), // transformOffset
 
         transform (affine::Record) |this, tape, position| {
-            jump_take_given!(tape, position, this.transform_offset.0, this.format == 13)
+            tape.jump_take_given(position, this.transform_offset.0, this.format == 13)
         },
     }
 }
 
 table! {
+    @read
     /// A paint applying a translation.
     #[derive(Copy)]
     pub Translate { // PaintTranslate, PaintVarTranslate
@@ -179,6 +184,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint applying a scaling.
     #[derive(Copy)]
     pub Scale { // PaintScale, PaintVarScale
@@ -194,6 +200,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint applying a scaling around a center.
     #[derive(Copy)]
     pub ScaleAroundCenter { // PaintScaleAroundCenter, PaintVarScaleAroundCenter
@@ -211,6 +218,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint applying a uniform scaling.
     #[derive(Copy)]
     pub ScaleUniform { // PaintScaleUniform, PaintVarScaleUniform
@@ -225,6 +233,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint applying a uniform scaling around a center.
     #[derive(Copy)]
     pub ScaleUniformAroundCenter { // PaintScaleUniformAroundCenter, PaintVarScaleUniformAroundCenter
@@ -241,6 +250,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint applying a rotation.
     #[derive(Copy)]
     pub Rotate { // PaintRotate, PaintVarRotate
@@ -255,6 +265,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint applying a rotation around a center.
     #[derive(Copy)]
     pub RotateAroundCenter { // PaintRotateAroundCenter, PaintVarRotateAroundCenter
@@ -271,6 +282,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint applying a skew.
     #[derive(Copy)]
     pub Skew { // PaintSkew, PaintVarSkew
@@ -286,6 +298,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint applying a skew around a center.
     #[derive(Copy)]
     pub SkewAroundCenter { // PaintSkewAroundCenter, PaintVarSkewAroundCenter
@@ -303,6 +316,7 @@ table! {
 }
 
 table! {
+    @read
     /// A paint compositing two other paints.
     #[derive(Copy)]
     pub Composite { // PaintComposite

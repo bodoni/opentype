@@ -23,32 +23,28 @@ pub enum Header {
 }
 
 table! {
+    @read
     /// The header of a color-palette table of version 0.
     pub Header0 {
-        version       (u16) = { 0 }, // version
-        entry_count   (u16), // numPaletteEntries
-        palette_count (u16), // numPalettes
-        color_count   (u16), // numColorRecords
-        color_offset  (u32), // colorRecordsArrayOffset
-
-        color_indices (Vec<u16>) |this, tape| { // colorRecordIndices
-            tape.take_given(this.palette_count as usize)
-        },
+        version       (u16     ) = { 0 },         // version
+        entry_count   (u16     ),                 // numPaletteEntries
+        palette_count (u16     ),                 // numPalettes
+        color_count   (u16     ),                 // numColorRecords
+        color_offset  (u32     ),                 // colorRecordsArrayOffset
+        color_indices (Vec<u16>) [palette_count], // colorRecordIndices
     }
 }
 
 table! {
+    @read
     /// The header of a color-palette table of version 1.
     pub Header1 {
-        version       (u16) = { 1 }, // version
-        entry_count   (u16), // numPaletteEntries
-        palette_count (u16), // numPalettes
-        color_count   (u16), // numColorRecords
-        color_offset  (u32), // colorRecordsArrayOffset
-
-        color_indices (Vec<u16>) |this, tape| { // colorRecordIndices
-            tape.take_given(this.palette_count as usize)
-        },
+        version       (u16     ) = { 1 },         // version
+        entry_count   (u16     ),                 // numPaletteEntries
+        palette_count (u16     ),                 // numPalettes
+        color_count   (u16     ),                 // numColorRecords
+        color_offset  (u32     ),                 // colorRecordsArrayOffset
+        color_indices (Vec<u16>) [palette_count], // colorRecordIndices
     }
 }
 
@@ -87,7 +83,7 @@ impl crate::value::Read for Table {
             Header::Version0(ref header) => (header.color_offset, header.color_count as usize),
             Header::Version1(ref header) => (header.color_offset, header.color_count as usize),
         };
-        let colors = jump_take_given!(@unwrap tape, position, offset, count);
+        let colors = tape.jump_take_given(position, offset, count)?;
         Ok(Self { header, colors })
     }
 }

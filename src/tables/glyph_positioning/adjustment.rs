@@ -127,9 +127,44 @@ impl Remap for Pair {
                 !table.records.is_empty()
             }
             Self::Format2(table) => {
-                // The records are indexed by class and stay.
-                table.class1.remap(mapping);
-                table.class2.remap(mapping);
+                // The first classes of no glyph covered and kept and the second classes of no
+                // glyph kept are dropped together with their records.
+                let class1s = table.class1.renumber(
+                    table
+                        .coverage
+                        .iter()
+                        .map(|(glyph_id, _)| glyph_id)
+                        .filter(|glyph_id| mapping.get(*glyph_id).is_some()),
+                );
+                let class2s = table
+                    .class2
+                    .renumber(mapping.iter().map(|(glyph_id, _)| glyph_id));
+                let records = std::mem::take(&mut table.records);
+                table.records = class1s
+                    .keys()
+                    .map(|index| {
+                        let record = records.get(*index as usize);
+                        pair::Records2 {
+                            records: class2s
+                                .keys()
+                                .map(|index| {
+                                    record
+                                        .and_then(|record| record.records.get(*index as usize))
+                                        .cloned()
+                                        .unwrap_or_default()
+                                })
+                                .collect(),
+                        }
+                    })
+                    .collect();
+                table.class1_count = count(class1s.len());
+                table.class2_count = count(class2s.len());
+                table
+                    .class1
+                    .remap_classes(mapping, |index| class1s.get(&index).copied());
+                table
+                    .class2
+                    .remap_classes(mapping, |index| class2s.get(&index).copied());
                 table.coverage.remap(mapping)
             }
         }

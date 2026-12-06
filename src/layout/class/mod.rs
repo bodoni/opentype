@@ -5,6 +5,8 @@ pub mod range;
 #[cfg(test)]
 mod tests;
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use truetype::GlyphID;
 
 use crate::Result;
@@ -39,6 +41,9 @@ table! {
         ranges: Vec<range::Record>, // classRangeRecords
     }
 }
+
+// A mapping from original classes to new ones.
+pub(crate) type Classes = BTreeMap<u16, u16>;
 
 impl Record {
     /// Create an instance given glyphs in increasing order with their classes other than zero,
@@ -139,6 +144,48 @@ impl Record {
     }
 }
 
+impl Record {
+    // Return the classes of the given glyphs, class zero included, numbered anew consecutively
+    // in their order, as a mapping from the original classes to the new ones.
+    pub(crate) fn renumber<T: IntoIterator<Item = GlyphID>>(&self, glyph_ids: T) -> Classes {
+        let classes = glyph_ids
+            .into_iter()
+            .map(|glyph_id| self.get(glyph_id))
+            .chain([0])
+            .collect::<BTreeSet<_>>();
+        classes.into_iter().zip(0..).collect()
+    }
+
+    // Remap the glyphs and the classes, with the glyphs of the classes that are dropped moved to
+    // class zero.
+    pub(crate) fn remap_classes<F>(&mut self, mapping: &Mapping, class: F)
+    where
+        F: Fn(u16) -> Option<u16>,
+    {
+        // The glyphs not kept can be in any class, and hence ranges extend over them, joining
+        // the kept glyphs of the same class that follow one another.
+        let mut ranges: Vec<range::Record> = vec![];
+        let mut previous = 0;
+        for (glyph_id, other_glyph_id) in mapping.iter() {
+            let index = class(self.get(glyph_id)).unwrap_or(0);
+            if index != 0 {
+                match ranges.last_mut() {
+                    Some(record) if previous == index && record.index == index => {
+                        record.end_glyph_id = other_glyph_id;
+                    }
+                    _ => ranges.push(range::Record {
+                        start_glyph_id: other_glyph_id,
+                        end_glyph_id: other_glyph_id,
+                        index,
+                    }),
+                }
+            }
+            previous = index;
+        }
+        *self = Self::from_ranges(ranges);
+    }
+}
+
 impl Default for Record {
     #[inline]
     fn default() -> Self {
@@ -166,28 +213,9 @@ impl crate::value::Write for Record {
 }
 
 impl Remap for Record {
+    #[inline]
     fn remap(&mut self, mapping: &Mapping) -> bool {
-        // The glyphs not kept can be in any class, and hence ranges extend over them, joining
-        // the kept glyphs of the same class that follow one another.
-        let mut ranges: Vec<range::Record> = vec![];
-        let mut previous = 0;
-        for (glyph_id, other_glyph_id) in mapping.iter() {
-            let index = self.get(glyph_id);
-            if index != 0 {
-                match ranges.last_mut() {
-                    Some(record) if previous == index && record.index == index => {
-                        record.end_glyph_id = other_glyph_id;
-                    }
-                    _ => ranges.push(range::Record {
-                        start_glyph_id: other_glyph_id,
-                        end_glyph_id: other_glyph_id,
-                        index,
-                    }),
-                }
-            }
-            previous = index;
-        }
-        *self = Self::from_ranges(ranges);
+        self.remap_classes(mapping, Some);
         true
     }
 }

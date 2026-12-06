@@ -2,7 +2,11 @@ use std::collections::BTreeSet;
 use std::io::Cursor;
 use std::path::PathBuf;
 
+use opentype::layout::context::{ChainedRecord, Record as Context};
 use opentype::layout::mapping::{Mapping, Remap};
+use opentype::layout::{Class, Directory};
+use opentype::tables::glyph_positioning::{Type as Positioning, adjustment};
+use opentype::tables::glyph_substitution::Type as Substitution;
 use opentype::tables::{GlyphDefinition, GlyphPositioning, GlyphSubstitution};
 use opentype::truetype::GlyphID;
 use opentype::truetype::tables::CharacterMapping;
@@ -10,6 +14,9 @@ use opentype::value::{Read, Write};
 use opentype::{File, Table};
 
 macro_rules! ok(($result:expr) => ($result.unwrap()));
+
+// Glyphs of a table paired with the identifiers to report them by.
+type Glyphs = [(GlyphID, GlyphID)];
 
 #[test]
 fn glyph_definition() {
@@ -23,13 +30,16 @@ fn glyph_definition() {
             assert!(other.remap(&mapping));
             round_trip(&table, &other);
             // The classes of the glyphs kept stay.
-            for (one, other_glyph_id) in mapping.iter() {
-                let class = |table: &GlyphDefinition, glyph_id| {
-                    table.glyph_class().map(|class| class.get(glyph_id))
-                };
+            let class = |table: &GlyphDefinition, glyph_id| {
+                table
+                    .glyph_class()
+                    .map(|class| class.get(glyph_id))
+                    .unwrap_or(0)
+            };
+            for (glyph_id, other_glyph_id) in mapping.iter() {
                 assert_eq!(
-                    class(&other, other_glyph_id).unwrap_or(0),
-                    class(&table, one).unwrap_or(0),
+                    class(&other, other_glyph_id),
+                    class(&table, glyph_id),
                     "{path:?}",
                 );
             }
@@ -50,6 +60,25 @@ fn glyph_positioning() {
             let mut other = table.clone();
             assert!(other.remap(&mapping));
             round_trip(&table, &other);
+            // The adjustments of the pairs of glyphs kept stay.
+            let lookups = table.lookups().records.iter();
+            for (one, another) in lookups.zip(other.lookups().records.iter()) {
+                for (glyph1_id, other_glyph1_id) in mapping.iter() {
+                    for (glyph2_id, other_glyph2_id) in mapping.iter() {
+                        assert_eq!(
+                            adjust(&another.tables, other_glyph1_id, other_glyph2_id),
+                            adjust(&one.tables, glyph1_id, glyph2_id),
+                            "{path:?}",
+                        );
+                    }
+                }
+            }
+            // The rules of the contexts stay for the glyphs kept.
+            assert_eq!(
+                rules(&other, &identity(&mapping), positioning),
+                rules(&table, &mapping.iter().collect::<Vec<_>>(), positioning),
+                "{path:?}",
+            );
         }
         count += 1;
     }
@@ -77,10 +106,117 @@ fn glyph_substitution() {
                     .collect::<BTreeSet<_>>()
             };
             assert_eq!(other.closure(&map(&glyph_ids)), map(&closure), "{path:?}");
+            // The rules of the contexts stay for the glyphs kept.
+            assert_eq!(
+                rules(&other, &identity(&mapping), substitution),
+                rules(&table, &mapping.iter().collect::<Vec<_>>(), substitution),
+                "{path:?}",
+            );
         }
         count += 1;
     }
     assert!(count > 0);
+}
+
+// Return the adjustment of a pair of glyphs by a lookup, which is that of the first subtable
+// applying to the pair, with pair adjustments in format 1 not applying to the pairs they do not
+// list.
+fn adjust<T>(tables: &[T], one: GlyphID, other: GlyphID) -> Option<String>
+where
+    T: std::ops::Deref<Target = Positioning>,
+{
+    for table in tables {
+        match unwrap(&**table) {
+            Positioning::PairAdjustment(adjustment::Pair::Format1(table)) => {
+                let Some(index) = table.coverage.get(one) else {
+                    continue;
+                };
+                let records = &table.records[index as usize].records;
+                if let Some(record) = records.iter().find(|record| record.glyph2_id == other) {
+                    return Some(format!("{:?} {:?}", record.value1, record.value2));
+                }
+            }
+            Positioning::PairAdjustment(adjustment::Pair::Format2(table)) => {
+                if table.coverage.get(one).is_none() {
+                    continue;
+                }
+                let class1 = table.class1.get(one) as usize;
+                let class2 = table.class2.get(other) as usize;
+                let record = &table.records[class1].records[class2];
+                return Some(format!("{:?} {:?}", record.value1, record.value2));
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+// Expand the rules of a context in format 2 into the glyphs matched at each position.
+fn expand(context: &Context, glyphs: &Glyphs) -> Vec<String> {
+    let Context::Format2(table) = context else {
+        return vec![];
+    };
+    let mut values = vec![];
+    for (index, rules) in table.rules.iter().enumerate() {
+        let Some(rules) = rules else {
+            continue;
+        };
+        let first = first(glyphs, &table.coverage, &table.class, index as u16);
+        if first.is_empty() {
+            continue;
+        }
+        for rule in rules.records.iter() {
+            let input = select(glyphs, Some(&table.class), &rule.indices);
+            if input.iter().any(BTreeSet::is_empty) {
+                continue;
+            }
+            values.push(format!("{first:?} {input:?} {:?}", rule.actions));
+        }
+    }
+    values
+}
+
+// Expand the rules of a chained context in format 2 as with other contexts.
+fn expand_chained(context: &ChainedRecord, glyphs: &Glyphs) -> Vec<String> {
+    let ChainedRecord::Format2(table) = context else {
+        return vec![];
+    };
+    let mut values = vec![];
+    for (index, rules) in table.rules.iter().enumerate() {
+        let Some(rules) = rules else {
+            continue;
+        };
+        let first = first(glyphs, &table.coverage, &table.class, index as u16);
+        if first.is_empty() {
+            continue;
+        }
+        for rule in rules.records.iter() {
+            let backward = select(
+                glyphs,
+                table.backward_class.as_deref(),
+                &rule.backward_indices,
+            );
+            let input = select(glyphs, Some(&table.class), &rule.indices);
+            let forward = select(
+                glyphs,
+                table.forward_class.as_deref(),
+                &rule.forward_indices,
+            );
+            if backward
+                .iter()
+                .chain(&input)
+                .chain(&forward)
+                .any(BTreeSet::is_empty)
+            {
+                continue;
+            }
+            values.push(format!(
+                "{backward:?} {first:?} {input:?} {forward:?} {:?}",
+                rule.actions,
+            ));
+        }
+    }
+    values
 }
 
 fn fixtures() -> Vec<PathBuf> {
@@ -97,6 +233,29 @@ fn fixtures() -> Vec<PathBuf> {
     paths
 }
 
+// Return the glyphs covered and in a class, by the identifiers to report them by.
+fn first(
+    glyphs: &Glyphs,
+    coverage: &opentype::layout::Coverage,
+    class: &Class,
+    index: u16,
+) -> BTreeSet<GlyphID> {
+    glyphs
+        .iter()
+        .filter(|(glyph_id, _)| coverage.get(*glyph_id).is_some())
+        .filter(|(glyph_id, _)| class.get(*glyph_id) == index)
+        .map(|(_, glyph_id)| *glyph_id)
+        .collect()
+}
+
+// Return the new identifiers of a mapping paired with themselves.
+fn identity(mapping: &Mapping) -> Vec<(GlyphID, GlyphID)> {
+    mapping
+        .iter()
+        .map(|(_, glyph_id)| (glyph_id, glyph_id))
+        .collect()
+}
+
 // Return the mappings keeping the glyphs with their identifiers and renumbering them, with the
 // glyph zero always kept.
 fn mappings(glyph_ids: &BTreeSet<GlyphID>) -> [Mapping; 2] {
@@ -109,6 +268,14 @@ fn mappings(glyph_ids: &BTreeSet<GlyphID>) -> [Mapping; 2] {
         Mapping::identity(glyph_ids.iter().copied()),
         Mapping::consecutive(glyph_ids),
     ]
+}
+
+fn positioning(table: &Positioning, glyphs: &Glyphs) -> Vec<String> {
+    match unwrap(table) {
+        Positioning::ContextualPositioning(table) => expand(table, glyphs),
+        Positioning::ChainedContextualPositioning(table) => expand_chained(table, glyphs),
+        _ => vec![],
+    }
 }
 
 // Return the glyphs of the printable ASCII characters of each fixture.
@@ -135,8 +302,60 @@ fn round_trip<T: Read + Write>(one: &T, other: &T) {
     assert!(data.len() <= ok!(one.to_bytes()).len());
 }
 
+// Expand the rules of the contexts of each lookup.
+fn rules<T, F>(table: &Directory<T>, glyphs: &Glyphs, expand: F) -> Vec<Vec<String>>
+where
+    F: Fn(&T, &Glyphs) -> Vec<String>,
+{
+    table
+        .lookups()
+        .records
+        .iter()
+        .map(|record| {
+            record
+                .tables
+                .iter()
+                .flat_map(|table| expand(table, glyphs))
+                .collect()
+        })
+        .collect()
+}
+
+// Return the glyphs in each of the given classes, by the identifiers to report them by, with all
+// glyphs being in class zero when there is no class definition.
+fn select(glyphs: &Glyphs, class: Option<&Class>, indices: &[u16]) -> Vec<BTreeSet<GlyphID>> {
+    indices
+        .iter()
+        .map(|index| {
+            glyphs
+                .iter()
+                .filter(|(glyph_id, _)| {
+                    class.map(|class| class.get(*glyph_id)).unwrap_or(0) == *index
+                })
+                .map(|(_, glyph_id)| *glyph_id)
+                .collect()
+        })
+        .collect()
+}
+
+fn substitution(table: &Substitution, glyphs: &Glyphs) -> Vec<String> {
+    match unwrap(table) {
+        Substitution::ContextualSubstitution(table) => expand(table, glyphs),
+        Substitution::ChainedContextualSubstitution(table) => expand_chained(table, glyphs),
+        _ => vec![],
+    }
+}
+
 fn take<T: Table + Read>(path: &PathBuf) -> Option<T> {
     let mut tape = ok!(std::fs::File::open(path));
     let file = ok!(File::read(&mut tape));
     file.fonts[0].take::<_, T>(&mut tape).ok()?
+}
+
+// Return the table of an extension or the table itself otherwise.
+fn unwrap<T: opentype::layout::lookup::Type>(table: &T) -> &T {
+    match table.extension() {
+        Some((_, table)) => table,
+        _ => table,
+    }
 }

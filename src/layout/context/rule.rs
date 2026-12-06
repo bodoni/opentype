@@ -3,6 +3,7 @@
 use bytewise::offset::Offset16;
 use truetype::GlyphID;
 
+use crate::layout::class::Classes;
 use crate::layout::context::action;
 use crate::layout::mapping::{Mapping, Remap, count};
 
@@ -132,6 +133,51 @@ impl Remap for ChainedRecords {
         self.records.retain_mut(|record| record.remap(mapping));
         self.record_count = count(self.records.len());
         !self.records.is_empty()
+    }
+}
+
+impl ClassRecords {
+    // Renumber the classes of the rules, dropping those referring to dropped classes, and
+    // return whether any rule remains.
+    pub(crate) fn remap_classes(&mut self, classes: &Classes) -> bool {
+        self.records
+            .retain_mut(|record| renumber(&mut record.indices, classes));
+        self.record_count = count(self.records.len());
+        !self.records.is_empty()
+    }
+}
+
+impl ChainedClassRecords {
+    // Renumber the classes of the rules, dropping those referring to dropped classes, and
+    // return whether any rule remains.
+    pub(crate) fn remap_classes(
+        &mut self,
+        backward: &Classes,
+        classes: &Classes,
+        forward: &Classes,
+    ) -> bool {
+        self.records.retain_mut(|record| {
+            renumber(&mut record.backward_indices, backward)
+                && renumber(&mut record.indices, classes)
+                && renumber(&mut record.forward_indices, forward)
+        });
+        self.record_count = count(self.records.len());
+        !self.records.is_empty()
+    }
+}
+
+// Renumber classes unless any of them is dropped.
+fn renumber(indices: &mut Vec<u16>, classes: &Classes) -> bool {
+    match indices
+        .iter()
+        .map(|index| classes.get(index).copied())
+        .collect::<Option<Vec<_>>>()
+    {
+        Some(values) => {
+            *indices = values;
+            true
+        }
+        _ => false,
     }
 }
 

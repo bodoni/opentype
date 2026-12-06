@@ -3,6 +3,9 @@
 pub mod action;
 pub mod rule;
 
+#[cfg(test)]
+mod tests;
+
 use std::collections::BTreeSet;
 
 use bytewise::offset::Offset16;
@@ -176,9 +179,22 @@ impl Remap for Record {
                 !table.rules.is_empty()
             }
             Self::Format2(table) => {
-                // The rules are indexed by class and stay.
-                table.class.remap(mapping);
-                table.coverage.remap(mapping)
+                // The classes of no glyph kept are dropped together with the rules referring to
+                // them, and so are the rule sets of the classes of no glyph covered.
+                let glyph_ids = mapping.iter().map(|(glyph_id, _)| glyph_id);
+                let classes = table.class.renumber(glyph_ids);
+                let covered = covered(&table.coverage, &table.class, mapping);
+                table.rules = rules(
+                    std::mem::take(&mut table.rules),
+                    &classes,
+                    &covered,
+                    |rules| rules.remap_classes(&classes),
+                );
+                table.rule_count = count(table.rules.len());
+                table
+                    .class
+                    .remap_classes(mapping, |index| classes.get(&index).copied());
+                table.coverage.remap(mapping) && !table.rules.is_empty()
             }
             Self::Format3(table) => coverages(&mut table.coverages, mapping),
         }
@@ -196,15 +212,37 @@ impl Remap for ChainedRecord {
                 !table.rules.is_empty()
             }
             Self::Format2(table) => {
-                // The rules are indexed by class and stay.
-                for class in [&mut table.backward_class, &mut table.forward_class]
-                    .into_iter()
-                    .flatten()
-                {
-                    class.remap(mapping);
+                // The classes of no glyph kept are dropped together with the rules referring to
+                // them, and so are the rule sets of the classes of no glyph covered, with the
+                // backtrack and lookahead classes treated likewise.
+                let glyph_ids = || mapping.iter().map(|(glyph_id, _)| glyph_id);
+                let renumber = |class: &Option<Offset16<class::Record>>| match class {
+                    Some(class) => class.renumber(glyph_ids()),
+                    _ => class::Classes::from([(0, 0)]),
+                };
+                let backward = renumber(&table.backward_class);
+                let classes = table.class.renumber(glyph_ids());
+                let forward = renumber(&table.forward_class);
+                let covered = covered(&table.coverage, &table.class, mapping);
+                table.rules = rules(
+                    std::mem::take(&mut table.rules),
+                    &classes,
+                    &covered,
+                    |rules| rules.remap_classes(&backward, &classes, &forward),
+                );
+                table.rule_count = count(table.rules.len());
+                for (class, classes) in [
+                    (&mut table.backward_class, &backward),
+                    (&mut table.forward_class, &forward),
+                ] {
+                    if let Some(class) = class.as_mut() {
+                        class.remap_classes(mapping, |index| classes.get(&index).copied());
+                    }
                 }
-                table.class.remap(mapping);
-                table.coverage.remap(mapping)
+                table
+                    .class
+                    .remap_classes(mapping, |index| classes.get(&index).copied());
+                table.coverage.remap(mapping) && !table.rules.is_empty()
             }
             Self::Format3(table) => {
                 coverages(&mut table.backward_coverages, mapping)
@@ -250,4 +288,42 @@ fn coverages(values: &mut [Offset16<coverage::Record>], mapping: &Mapping) -> bo
     values
         .iter_mut()
         .fold(true, |result, value| value.remap(mapping) & result)
+}
+
+// Return the original classes of the glyphs covered and kept.
+fn covered(coverage: &coverage::Record, class: &class::Record, mapping: &Mapping) -> BTreeSet<u16> {
+    coverage
+        .iter()
+        .filter(|(glyph_id, _)| mapping.get(*glyph_id).is_some())
+        .map(|(glyph_id, _)| class.get(glyph_id))
+        .collect()
+}
+
+// Move the rule sets of the classes covered to their new classes, dropping those for which the
+// given function returns false, which renumbers the classes within the rules.
+fn rules<T, F>(
+    values: Vec<Option<Offset16<T>>>,
+    classes: &class::Classes,
+    covered: &BTreeSet<u16>,
+    mut keep: F,
+) -> Vec<Option<Offset16<T>>>
+where
+    F: FnMut(&mut T) -> bool,
+{
+    let mut result = Vec::new();
+    for (index, value) in values.into_iter().enumerate() {
+        let index = index as u16;
+        let (Some(mut value), Some(other)) = (value, classes.get(&index)) else {
+            continue;
+        };
+        if !covered.contains(&index) || !keep(&mut value) {
+            continue;
+        }
+        let other = *other as usize;
+        if result.len() <= other {
+            result.resize_with(other + 1, || None);
+        }
+        result[other] = Some(value);
+    }
+    result
 }

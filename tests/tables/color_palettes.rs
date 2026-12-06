@@ -1,15 +1,11 @@
 mod noto_color_emoji {
-    use opentype::tables::color_palettes::{Header, Table as ColorPalettes};
+    use opentype::tables::color_palettes::Table as ColorPalettes;
     use opentype::value::Read;
 
     #[test]
     fn read() {
         let table: ColorPalettes = ok!(Read::read(&mut setup!(NotoColorEmoji, "CPAL")));
-        let header = match table.header {
-            Header::Version0(ref value) => value,
-            _ => unreachable!(),
-        };
-        assert_eq!(header.version, 0);
+        assert!(matches!(table, ColorPalettes::Version0(_)));
         let values = table
             .iter()
             .map(|palette| {
@@ -49,6 +45,20 @@ mod kalnia_glaze {
 
     #[test]
     fn read() {
-        let _: ColorPalettes = ok!(Read::read(&mut setup!(KalniaGlaze, "CPAL")));
+        use opentype::tables::color_palettes::Table;
+
+        let table: ColorPalettes = ok!(Read::read(&mut setup!(KalniaGlaze, "CPAL")));
+        let table = match table {
+            Table::Version1(ref value) => value,
+            _ => unreachable!(),
+        };
+        assert_eq!(table.entry_count, 9);
+        assert_eq!(table.palette_count, 2);
+        let flags = ok!(table.palette_flags.as_ref());
+        assert!(flags[0].is_usable_with_light_background());
+        assert!(!flags[0].is_usable_with_dark_background());
+        assert!(flags[1].is_usable_with_dark_background());
+        assert!(table.palette_labels.is_none());
+        assert!(table.entry_labels.is_none());
     }
 }

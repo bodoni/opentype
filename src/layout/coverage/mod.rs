@@ -17,19 +17,21 @@ pub enum Record {
 
 table! {
     /// A glyph coverage in format 1.
-    pub Format1 { // CoverageFormat1
-        format      (u16         ),               // coverageFormat
-        glyph_count (u16         ),               // glyphCount
-        glyph_ids   (Vec<GlyphID>) [glyph_count], // glyphArray
+    pub struct Format1 { // CoverageFormat1
+        format: u16,             // coverageFormat
+        glyph_count: u16,        // glyphCount
+        #[count(glyph_count)]
+        glyph_ids: Vec<GlyphID>, // glyphArray
     }
 }
 
 table! {
     /// A glyph coverage in format 2.
-    pub Format2 { // CoverageFormat2
-        format      (u16               ),               // coverageFormat
-        range_count (u16               ),               // rangeCount
-        ranges      (Vec<range::Record>) [range_count], // rangeRecords
+    pub struct Format2 { // CoverageFormat2
+        format: u16,                // coverageFormat
+        range_count: u16,           // rangeCount
+        #[count(range_count)]
+        ranges: Vec<range::Record>, // rangeRecords
     }
 }
 

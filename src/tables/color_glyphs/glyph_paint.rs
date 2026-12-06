@@ -5,19 +5,19 @@ use truetype::GlyphID;
 table! {
     /// A glyph-paint record.
     #[derive(Copy)]
-    pub Record { // BaseGlyphPaintRecord
-        glyph_id     (GlyphID), // glyphID
-        paint_offset (u32    ), // paintOffset
+    pub struct Record { // BaseGlyphPaintRecord
+        glyph_id: GlyphID, // glyphID
+        paint_offset: u32, // paintOffset
     }
 }
 
 table! {
     @read
     /// Glyph-paint records.
-    pub Records { // BaseGlyphList
-        count (u32), // numBaseGlyphPaintRecords
+    pub struct Records { // BaseGlyphList
+        count: u32, // numBaseGlyphPaintRecords
 
-        records (Vec<Record>) |this, tape| { // baseGlyphPaintRecords
+        records: Vec<Record> |this, tape| { // baseGlyphPaintRecords
             (0..this.count).map(|_| tape.take()).collect()
         },
     }

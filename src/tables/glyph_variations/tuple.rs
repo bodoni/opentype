@@ -5,8 +5,8 @@ use truetype::{Result, q16};
 table! {
     @define
     /// A tuple record of a glyph-variations table.
-    pub Record { // Tuple
-        coordinates (Vec<q16>), // coordinates
+    pub struct Record { // Tuple
+        coordinates: Vec<q16>, // coordinates
     }
 }
 

@@ -58,12 +58,12 @@ table! {
     @read
     /// The header of a color-glyphs table of version 0.
     #[derive(Copy)]
-    pub Header0 {
-        version      (u16) = { 0 }, // version
-        glyph_count  (u16), // numBaseGlyphRecords
-        glyph_offset (u32), // baseGlyphRecordsOffset
-        layer_offset (u32), // layerRecordsOffset
-        layer_count  (u16), // numLayerRecords
+    pub struct Header0 {
+        version: u16 = 0,  // version
+        glyph_count: u16,  // numBaseGlyphRecords
+        glyph_offset: u32, // baseGlyphRecordsOffset
+        layer_offset: u32, // layerRecordsOffset
+        layer_count: u16,  // numLayerRecords
     }
 }
 
@@ -71,17 +71,17 @@ table! {
     @read
     /// The header of a color-glyphs table of version 1.
     #[derive(Copy)]
-    pub Header1 {
-        version            (u16) = { 1 }, // version
-        glyph_count        (u16), // numBaseGlyphRecords
-        glyph_offset       (u32), // baseGlyphRecordsOffset
-        layer_offset       (u32), // layerRecordsOffset
-        layer_count        (u16), // numLayerRecords
-        glyph_paint_offset (u32), // baseGlyphListOffset
-        layer_paint_offset (u32), // layerListOffset
-        clip_offset        (u32), // clipListOffset
-        map_offset         (u32), // varIndexMapOffset
-        variation_offset   (u32), // itemVariationStoreOffset
+    pub struct Header1 {
+        version: u16 = 1,        // version
+        glyph_count: u16,        // numBaseGlyphRecords
+        glyph_offset: u32,       // baseGlyphRecordsOffset
+        layer_offset: u32,       // layerRecordsOffset
+        layer_count: u16,        // numLayerRecords
+        glyph_paint_offset: u32, // baseGlyphListOffset
+        layer_paint_offset: u32, // layerListOffset
+        clip_offset: u32,        // clipListOffset
+        map_offset: u32,         // varIndexMapOffset
+        variation_offset: u32,   // itemVariationStoreOffset
     }
 }
 

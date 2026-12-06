@@ -4,19 +4,20 @@ use bytewise::offset::Offset16;
 
 table! {
     /// A language-system header.
-    pub Header { // LangSysRecord
-        tag    (truetype::Tag   ), // langSysTag
-        record (Offset16<Record>), // langSysOffset
+    pub struct Header { // LangSysRecord
+        tag: truetype::Tag,       // langSysTag
+        record: Offset16<Record>, // langSysOffset
     }
 }
 
 table! {
     /// A language-system record.
-    pub Record { // LangSys
-        lookup_order_offset    (u16     ) = { 0 },               // lookupOrderOffset
-        required_feature_index (u16     ),                       // requiredFeatureIndex
-        feature_index_count    (u16     ),                       // featureIndexCount
-        feature_indices        (Vec<u16>) [feature_index_count], // featureIndices
+    pub struct Record { // LangSys
+        lookup_order_offset: u16 = 0, // lookupOrderOffset
+        required_feature_index: u16,  // requiredFeatureIndex
+        feature_index_count: u16,     // featureIndexCount
+        #[count(feature_index_count)]
+        feature_indices: Vec<u16>,    // featureIndices
     }
 }
 

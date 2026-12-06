@@ -10,39 +10,42 @@ use crate::Result;
 
 table! {
     /// A feature list.
-    pub Records { // FeatureList
-        count   (u16        ),         // featureCount
-        headers (Vec<Header>) [count], // featureRecords
+    pub struct Records { // FeatureList
+        count: u16,           // featureCount
+        #[count(count)]
+        headers: Vec<Header>, // featureRecords
     }
 }
 
 table! {
     /// A feature header.
-    pub Header { // FeatureRecord
-        tag    (truetype::Tag   ),                       // featureTag
-        record (Offset16<Record>) @given |this| this.tag, // featureOffset
+    pub struct Header { // FeatureRecord
+        tag: truetype::Tag,       // featureTag
+        #[given(|this| this.tag)]
+        record: Offset16<Record>, // featureOffset
     }
 }
 
 table! {
     @define
     /// A feature record.
-    pub Record { // Feature
-        parameters         (Option<Offset16<Vec<u8>>>), // featureParamsOffset
-        lookup_index_count (u16                      ), // lookupIndexCount
-        lookup_indices     (Vec<u16>                 ), // lookupListIndices
+    pub struct Record { // Feature
+        parameters: Option<Offset16<Vec<u8>>>, // featureParamsOffset
+        lookup_index_count: u16,               // lookupIndexCount
+        lookup_indices: Vec<u16>,              // lookupListIndices
     }
 }
 
 table! {
-    @given |tags: &[truetype::Tag]|
+    #[given(tags: &[truetype::Tag])]
     /// Feature variations.
-    pub Variations { // FeatureVariations
-        major_version (u16                   ) = { 1 }, // majorVersion
-        minor_version (u16                   ) = { 0 }, // minorVersion
-        count         (u32                   ),         // featureVariationRecordCount
-        records       (Vec<variation::Record>)          // featureVariationRecords
-                      [count] @given |_| tags,
+    pub struct Variations { // FeatureVariations
+        major_version: u16 = 1,          // majorVersion
+        minor_version: u16 = 0,          // minorVersion
+        count: u32,                      // featureVariationRecordCount
+        #[count(count)]
+        #[given(|_| tags)]
+        records: Vec<variation::Record>, // featureVariationRecords
     }
 }
 

@@ -14,25 +14,25 @@ pub enum Record {
 table! {
     /// A clip box in format 1.
     #[derive(Copy)]
-    pub Format1 { // ClipBoxFormat1
-        format (u8 ) = { 1 }, // format
-        min_x  (i16), // xMin
-        min_y  (i16), // yMin
-        max_x  (i16), // xMax
-        max_y  (i16), // yMax
+    pub struct Format1 { // ClipBoxFormat1
+        format: u8 = 1, // format
+        min_x: i16,     // xMin
+        min_y: i16,     // yMin
+        max_x: i16,     // xMax
+        max_y: i16,     // yMax
     }
 }
 
 table! {
     /// A clip box in format 2.
     #[derive(Copy)]
-    pub Format2 { // ClipBoxFormat2
-        format          (u8 ) = { 2 }, // format
-        min_x           (i16), // xMin
-        min_y           (i16), // yMin
-        max_x           (i16), // xMax
-        max_y           (i16), // yMax
-        variation_index (u32), // varIndexBase
+    pub struct Format2 { // ClipBoxFormat2
+        format: u8 = 2,       // format
+        min_x: i16,           // xMin
+        min_y: i16,           // yMin
+        max_x: i16,           // xMax
+        max_y: i16,           // yMax
+        variation_index: u32, // varIndexBase
     }
 }
 

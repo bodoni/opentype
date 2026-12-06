@@ -8,14 +8,14 @@ table! {
     @define
     /// An affine-transformation record.
     #[derive(Copy)]
-    pub Record { // Affine2x3, VarAffine2x3
-        xx              (q32        ), // xx
-        yx              (q32        ), // yx
-        xy              (q32        ), // xy
-        yy              (q32        ), // yy
-        dx              (q32        ), // dx
-        dy              (q32        ), // dy
-        variation_index (Option<u32>), // varIndexBase
+    pub struct Record { // Affine2x3, VarAffine2x3
+        xx: q32,                      // xx
+        yx: q32,                      // yx
+        xy: q32,                      // xy
+        yy: q32,                      // yy
+        dx: q32,                      // dx
+        dy: q32,                      // dy
+        variation_index: Option<u32>, // varIndexBase
     }
 }
 

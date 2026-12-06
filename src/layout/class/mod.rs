@@ -17,20 +17,22 @@ pub enum Record {
 
 table! {
     /// A glyph class in format 1.
-    pub Format1 { // ClassDefFormat1
-        format         (u16     ),               // classFormat
-        start_glyph_id (GlyphID ),               // startGlyphID
-        glyph_count    (u16     ),               // glyphCount
-        indices        (Vec<u16>) [glyph_count], // classValueArray
+    pub struct Format1 { // ClassDefFormat1
+        format: u16,             // classFormat
+        start_glyph_id: GlyphID, // startGlyphID
+        glyph_count: u16,        // glyphCount
+        #[count(glyph_count)]
+        indices: Vec<u16>,       // classValueArray
     }
 }
 
 table! {
     /// A glyph class in format 2.
-    pub Format2 { // ClassDefFormat2
-        format      (u16               ),               // classFormat
-        range_count (u16               ),               // classRangeCount
-        ranges      (Vec<range::Record>) [range_count], // classRangeRecords
+    pub struct Format2 { // ClassDefFormat2
+        format: u16,                // classFormat
+        range_count: u16,           // classRangeCount
+        #[count(range_count)]
+        ranges: Vec<range::Record>, // classRangeRecords
     }
 }
 

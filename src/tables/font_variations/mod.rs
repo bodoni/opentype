@@ -10,10 +10,10 @@ use truetype::Result;
 table! {
     @define
     /// A font-variations table.
-    pub Table {
-        header           (Header               ),
-        axis_records     (Vec<axis::Record>    ),
-        instance_records (Vec<instance::Record>),
+    pub struct Table {
+        header: Header,
+        axis_records: Vec<axis::Record>,
+        instance_records: Vec<instance::Record>,
     }
 }
 
@@ -21,15 +21,15 @@ table! {
     @read
     /// The header of a font-variations table.
     #[derive(Copy)]
-    pub Header {
-        major_version  (u16), // majorVersion
-        minor_version  (u16), // minorVersion
-        axis_offset    (u16), // axesArrayOffset
-        reserved       (u16) = { 2 }, // reserved
-        axis_count     (u16), // axisCount
-        axis_size      (u16), // axisSize
-        instance_count (u16), // instanceCount
-        instance_size  (u16), // instanceSize
+    pub struct Header {
+        major_version: u16,  // majorVersion
+        minor_version: u16,  // minorVersion
+        axis_offset: u16,    // axesArrayOffset
+        reserved: u16 = 2,   // reserved
+        axis_count: u16,     // axisCount
+        axis_size: u16,      // axisSize
+        instance_count: u16, // instanceCount
+        instance_size: u16,  // instanceSize
     }
 }
 

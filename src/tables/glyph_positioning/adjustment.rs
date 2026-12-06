@@ -17,24 +17,25 @@ pub enum Single {
 
 table! {
     /// A single adjustment in format 1.
-    pub Single1 { // SinglePosFormat1
-        format      (u16                       ), // posFormat
-        coverage    (Offset16<coverage::Record>), // coverageOffset
-        value_flags (value::Flags              ), // valueFormat
-        value       (value::Record             )  // valueRecord
-                    @given |this| this.value_flags,
+    pub struct Single1 { // SinglePosFormat1
+        format: u16,                          // posFormat
+        coverage: Offset16<coverage::Record>, // coverageOffset
+        value_flags: value::Flags,            // valueFormat
+        #[given(|this| this.value_flags)]
+        value: value::Record,                 // valueRecord
     }
 }
 
 table! {
     /// A single adjustment in format 2.
-    pub Single2 { // SinglePosFormat2
-        format      (u16                       ),               // posFormat
-        coverage    (Offset16<coverage::Record>),               // coverageOffset
-        value_flags (value::Flags              ),               // valueFormat
-        value_count (u16                       ),               // valueCount
-        values      (Vec<value::Record>        ) [value_count] // valueRecords
-                    @given |this| this.value_flags,
+    pub struct Single2 { // SinglePosFormat2
+        format: u16,                          // posFormat
+        coverage: Offset16<coverage::Record>, // coverageOffset
+        value_flags: value::Flags,            // valueFormat
+        value_count: u16,                     // valueCount
+        #[count(value_count)]
+        #[given(|this| this.value_flags)]
+        values: Vec<value::Record>,           // valueRecords
     }
 }
 
@@ -49,30 +50,32 @@ pub enum Pair {
 
 table! {
     /// A pair adjustment in format 1.
-    pub Pair1 { // PairPosFormat1
-        format       (u16                          ), // posFormat
-        coverage     (Offset16<coverage::Record>   ), // coverageOffset
-        value1_flags (value::Flags                 ), // valueFormat1
-        value2_flags (value::Flags                 ), // valueFormat2
-        record_count (u16                          ), // pairSetCount
-        records      (Vec<Offset16<pair::Records1>>) [record_count] // pairSetOffsets
-                     @given |this| (this.value1_flags, this.value2_flags),
+    pub struct Pair1 { // PairPosFormat1
+        format: u16,                            // posFormat
+        coverage: Offset16<coverage::Record>,   // coverageOffset
+        value1_flags: value::Flags,             // valueFormat1
+        value2_flags: value::Flags,             // valueFormat2
+        record_count: u16,                      // pairSetCount
+        #[count(record_count)]
+        #[given(|this| (this.value1_flags, this.value2_flags))]
+        records: Vec<Offset16<pair::Records1>>, // pairSetOffsets
     }
 }
 
 table! {
     /// A pair adjustment in format 2.
-    pub Pair2 { // PairPosFormat2
-        format       (u16                       ),                // posFormat
-        coverage     (Offset16<coverage::Record>),                // coverageOffset
-        value1_flags (value::Flags              ),                // valueFormat1
-        value2_flags (value::Flags              ),                // valueFormat2
-        class1       (Offset16<class::Record>   ),                // classDef1Offset
-        class2       (Offset16<class::Record>   ),                // classDef2Offset
-        class1_count (u16                       ),                // class1Count
-        class2_count (u16                       ),                // class2Count
-        records      (Vec<pair::Records2>       ) [class1_count] // class1Records
-                     @given |this| (this.class2_count, this.value1_flags, this.value2_flags),
+    pub struct Pair2 { // PairPosFormat2
+        format: u16,                          // posFormat
+        coverage: Offset16<coverage::Record>, // coverageOffset
+        value1_flags: value::Flags,           // valueFormat1
+        value2_flags: value::Flags,           // valueFormat2
+        class1: Offset16<class::Record>,      // classDef1Offset
+        class2: Offset16<class::Record>,      // classDef2Offset
+        class1_count: u16,                    // class1Count
+        class2_count: u16,                    // class2Count
+        #[count(class1_count)]
+        #[given(|this| (this.class2_count, this.value1_flags, this.value2_flags))]
+        records: Vec<pair::Records2>,         // class1Records
     }
 }
 

@@ -6,17 +6,17 @@ use truetype::{Result, q32};
 table! {
     @define
     /// An instance record of a font-variations table.
-    pub Record { // InstanceRecord
-        subfamily_name_id  (NameID  ), // subfamilyNameID
-        flags              (Flags   ), // flags
-        coordinates        (Vec<q32>), // coordinates
-        postscript_name_id (NameID  ), // postScriptNameID
+    pub struct Record { // InstanceRecord
+        subfamily_name_id: NameID,  // subfamilyNameID
+        flags: Flags,               // flags
+        coordinates: Vec<q32>,      // coordinates
+        postscript_name_id: NameID, // postScriptNameID
     }
 }
 
 flags! {
     /// Instance-record flags.
-    pub Flags(u16) {
+    pub struct Flags(u16) {
         0b1111_1111_1111_1111 => is_invalid,
     }
 }

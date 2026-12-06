@@ -14,20 +14,20 @@ pub enum Record {
 table! {
     @define
     /// A device correction.
-    pub Device { // Device
-        start_size (u16     ), // startSize
-        end_size   (u16     ), // endSize
-        format     (u16     ), // deltaFormat
-        deltas     (Vec<u16>), // deltaValue
+    pub struct Device { // Device
+        start_size: u16,  // startSize
+        end_size: u16,    // endSize
+        format: u16,      // deltaFormat
+        deltas: Vec<u16>, // deltaValue
     }
 }
 
 table! {
     /// A variation correction.
-    pub Variation { // VariationIndex
-        outer_index (u16), // deltaSetOuterIndex
-        inner_index (u16), // deltaSetInnerIndex
-        format      (u16), // deltaFormat
+    pub struct Variation { // VariationIndex
+        outer_index: u16, // deltaSetOuterIndex
+        inner_index: u16, // deltaSetInnerIndex
+        format: u16,      // deltaFormat
     }
 }
 

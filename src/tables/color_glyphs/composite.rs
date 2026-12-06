@@ -2,7 +2,7 @@
 
 choices! {
     /// A composite mode.
-    pub Mode(u8) { // CompositeMode
+    pub enum Mode(u8) { // CompositeMode
         0 => Clear,
         1 => Source,
         2 => Destination,

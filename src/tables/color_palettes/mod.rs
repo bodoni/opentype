@@ -25,26 +25,28 @@ pub enum Header {
 table! {
     @read
     /// The header of a color-palette table of version 0.
-    pub Header0 {
-        version       (u16     ) = { 0 },         // version
-        entry_count   (u16     ),                 // numPaletteEntries
-        palette_count (u16     ),                 // numPalettes
-        color_count   (u16     ),                 // numColorRecords
-        color_offset  (u32     ),                 // colorRecordsArrayOffset
-        color_indices (Vec<u16>) [palette_count], // colorRecordIndices
+    pub struct Header0 {
+        version: u16 = 0,        // version
+        entry_count: u16,        // numPaletteEntries
+        palette_count: u16,      // numPalettes
+        color_count: u16,        // numColorRecords
+        color_offset: u32,       // colorRecordsArrayOffset
+        #[count(palette_count)]
+        color_indices: Vec<u16>, // colorRecordIndices
     }
 }
 
 table! {
     @read
     /// The header of a color-palette table of version 1.
-    pub Header1 {
-        version       (u16     ) = { 1 },         // version
-        entry_count   (u16     ),                 // numPaletteEntries
-        palette_count (u16     ),                 // numPalettes
-        color_count   (u16     ),                 // numColorRecords
-        color_offset  (u32     ),                 // colorRecordsArrayOffset
-        color_indices (Vec<u16>) [palette_count], // colorRecordIndices
+    pub struct Header1 {
+        version: u16 = 1,        // version
+        entry_count: u16,        // numPaletteEntries
+        palette_count: u16,      // numPalettes
+        color_count: u16,        // numColorRecords
+        color_offset: u32,       // colorRecordsArrayOffset
+        #[count(palette_count)]
+        color_indices: Vec<u16>, // colorRecordIndices
     }
 }
 

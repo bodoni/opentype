@@ -9,23 +9,23 @@ table! {
     @define
     /// A clip record.
     #[derive(Copy)]
-    pub Record { // Clip
-        start_glyph_id  (GlyphID), // startGlyphID
-        end_glyph_id    (GlyphID), // endGlyphID
-        clip_box_offset (u24    ), // clipBoxOffset
+    pub struct Record { // Clip
+        start_glyph_id: GlyphID, // startGlyphID
+        end_glyph_id: GlyphID,   // endGlyphID
+        clip_box_offset: u24,    // clipBoxOffset
 
-        clip_box (clip_box::Record),
+        clip_box: clip_box::Record,
     }
 }
 
 table! {
     @read
     /// Clip records.
-    pub Records { // ClipList
-        format (u8 ) = { 1 }, // format
-        count  (u32), // numClips
+    pub struct Records { // ClipList
+        format: u8 = 1, // format
+        count: u32,     // numClips
 
-        records (Vec<Record>) |this, tape, position| { // clips
+        records: Vec<Record> |this, tape, position| { // clips
             let mut values = (0..this.count)
                 .map(|_| tape.take())
                 .collect::<Result<Vec<Record>>>()?;

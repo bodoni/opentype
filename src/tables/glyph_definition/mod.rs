@@ -14,16 +14,16 @@ use crate::variations::item::Store;
 
 table! {
     /// A glyph-definition table.
-    pub Table { // GDEF
-        major_version (u16                                  ) = { 1 }, // majorVersion
-        minor_version (u16                                  ),         // minorVersion
-        glyph_class   (Option<Offset16<class::Record>>      ),         // glyphClassDefOffset
-        attachments   (Option<Offset16<attachment::Records>>),         // attachListOffset
-        ligatures     (Option<Offset16<ligature::Records>>  ),         // ligCaretListOffset
-        mark_class    (Option<Offset16<class::Record>>      ),         // markAttachClassDefOffset
-        marks         (Option<Offset16<mark::Records>>      )          // markGlyphSetsDefOffset
-                      @if |this| this.minor_version >= 2,
-        variations    (Option<Offset32<Store>>              )          // itemVarStoreOffset
-                      @if |this| this.minor_version >= 3,
+    pub struct Table { // GDEF
+        major_version: u16 = 1,                             // majorVersion
+        minor_version: u16,                                 // minorVersion
+        glyph_class: Option<Offset16<class::Record>>,       // glyphClassDefOffset
+        attachments: Option<Offset16<attachment::Records>>, // attachListOffset
+        ligatures: Option<Offset16<ligature::Records>>,     // ligCaretListOffset
+        mark_class: Option<Offset16<class::Record>>,        // markAttachClassDefOffset
+        #[if(|this| this.minor_version >= 2)]
+        marks: Option<Offset16<mark::Records>>,             // markGlyphSetsDefOffset
+        #[if(|this| this.minor_version >= 3)]
+        variations: Option<Offset32<Store>>,                // itemVarStoreOffset
     }
 }

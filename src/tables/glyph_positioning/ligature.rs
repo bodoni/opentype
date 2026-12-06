@@ -6,29 +6,32 @@ use crate::Result;
 use crate::tables::glyph_positioning::anchor;
 
 table! {
-    @given |mark_class_count: u16|
+    #[given(mark_class_count: u16)]
     /// Ligature records.
-    pub Records { // LigatureArray
-        count   (u16                  ), // ligatureCount
-        records (Vec<Offset16<Record>>)  // ligatureAttachOffsets
-                [count] @given |_| mark_class_count,
+    pub struct Records { // LigatureArray
+        count: u16,                     // ligatureCount
+        #[count(count)]
+        #[given(|_| mark_class_count)]
+        records: Vec<Offset16<Record>>, // ligatureAttachOffsets
     }
 }
 
 table! {
-    @given |mark_class_count: u16|
+    #[given(mark_class_count: u16)]
     /// A ligature record.
-    pub Record { // LigatureAttach
-        count      (u16           ),                                     // componentCount
-        components (Vec<Component>) [count] @given |_| mark_class_count, // componentRecords
+    pub struct Record { // LigatureAttach
+        count: u16,                 // componentCount
+        #[count(count)]
+        #[given(|_| mark_class_count)]
+        components: Vec<Component>, // componentRecords
     }
 }
 
 table! {
     @define
     /// A component record of a ligature.
-    pub Component { // ComponentRecord
-        anchors (Vec<Option<Offset16<anchor::Record>>>), // ligatureAnchorOffsets
+    pub struct Component { // ComponentRecord
+        anchors: Vec<Option<Offset16<anchor::Record>>>, // ligatureAnchorOffsets
     }
 }
 

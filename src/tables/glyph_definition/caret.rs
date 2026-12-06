@@ -19,27 +19,27 @@ pub enum Record {
 table! {
     /// A ligature caret in format 1.
     #[derive(Copy)]
-    pub Format1 { // CaretValueFormat1
-        format     (u16), // caretValueFormat
-        coordinate (i16), // coordinate
+    pub struct Format1 { // CaretValueFormat1
+        format: u16,     // caretValueFormat
+        coordinate: i16, // coordinate
     }
 }
 
 table! {
     /// A ligature caret in format 2.
     #[derive(Copy)]
-    pub Format2 { // CaretValueFormat2
-        format (u16), // caretValueFormat
-        index  (u16), // caretValuePointIndex
+    pub struct Format2 { // CaretValueFormat2
+        format: u16, // caretValueFormat
+        index: u16,  // caretValuePointIndex
     }
 }
 
 table! {
     /// A ligature caret in format 3.
-    pub Format3 { // CaretValueFormat3
-        format     (u16                         ), // caretValueFormat
-        coordinate (i16                         ), // coordinate
-        correction (Offset16<correction::Record>), // deviceOffset
+    pub struct Format3 { // CaretValueFormat3
+        format: u16,                              // caretValueFormat
+        coordinate: i16,                          // coordinate
+        correction: Offset16<correction::Record>, // deviceOffset
     }
 }
 

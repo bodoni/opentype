@@ -6,27 +6,28 @@ use crate::layout::language;
 
 table! {
     /// A script list.
-    pub Records { // ScriptList
-        count   (u16        ),         // scriptCount
-        headers (Vec<Header>) [count], // scriptRecords
+    pub struct Records { // ScriptList
+        count: u16,           // scriptCount
+        #[count(count)]
+        headers: Vec<Header>, // scriptRecords
     }
 }
 
 table! {
     /// A script header.
-    pub Header { // ScriptRecord
-        tag    (truetype::Tag   ), // scriptTag
-        record (Offset16<Record>), // scriptOffset
+    pub struct Header { // ScriptRecord
+        tag: truetype::Tag,       // scriptTag
+        record: Offset16<Record>, // scriptOffset
     }
 }
 
 table! {
     /// A script record.
-    pub Record { // Script
-        default_language (Option<Offset16<language::Record>>), // defaultLangSysOffset
-        language_count   (u16                               ), // langSysCount
-        language_headers (Vec<language::Header>             )  // langSysRecords
-                         [language_count],
+    pub struct Record { // Script
+        default_language: Option<Offset16<language::Record>>, // defaultLangSysOffset
+        language_count: u16,                                  // langSysCount
+        #[count(language_count)]
+        language_headers: Vec<language::Header>,              // langSysRecords
     }
 }
 

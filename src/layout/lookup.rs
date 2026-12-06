@@ -8,16 +8,16 @@ use crate::Result;
 
 /// A lookup list.
 #[derive(Clone, Debug)]
-pub struct Records<T> {
-    // LookupList
+#[rustfmt::skip]
+pub struct Records<T> { // LookupList
     pub count: u16,                        // lookupCount
     pub records: Vec<Offset16<Record<T>>>, // lookupOffsets
 }
 
 /// A lookup record.
 #[derive(Clone, Debug)]
-pub struct Record<T> {
-    // Lookup
+#[rustfmt::skip]
+pub struct Record<T> { // Lookup
     pub r#type: u16,                     // lookupType
     pub flags: Flags,                    // lookupFlag
     pub table_count: u16,                // subTableCount
@@ -38,7 +38,7 @@ pub trait Type {
 
 flags! {
     /// Lookup flags.
-    pub Flags(u16) {
+    pub struct Flags(u16) {
         0b0000_0000_0000_0001 => is_right_to_left,
         0b0000_0000_0000_0010 => should_ignore_base_glyphs,
         0b0000_0000_0000_0100 => should_ignore_ligature,

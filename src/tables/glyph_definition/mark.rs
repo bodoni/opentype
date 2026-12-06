@@ -6,9 +6,10 @@ use crate::layout::coverage;
 
 table! {
     /// Sets of marks.
-    pub Records { // MarkGlyphSets
-        format    (u16                            ) = { 1 }, // format
-        count     (u16                            ),         // markGlyphSetCount
-        coverages (Vec<Offset32<coverage::Record>>) [count], // coverageOffsets
+    pub struct Records { // MarkGlyphSets
+        format: u16 = 1,                            // format
+        count: u16,                                 // markGlyphSetCount
+        #[count(count)]
+        coverages: Vec<Offset32<coverage::Record>>, // coverageOffsets
     }
 }

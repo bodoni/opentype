@@ -6,23 +6,25 @@ use crate::variations::region;
 
 table! {
     /// An item variation store.
-    pub Store { // ItemVariationStore
-        format  (u16                      ) = { 1 }, // format
-        regions (Offset32<region::Records>),         // offsetToVariationRegionList
-        count   (u16                      ),         // itemVariationDataCount
-        records (Vec<Offset32<Record>>    ) [count], // itemVariationDataOffsets
+    pub struct Store { // ItemVariationStore
+        format: u16 = 1,                    // format
+        regions: Offset32<region::Records>, // offsetToVariationRegionList
+        count: u16,                         // itemVariationDataCount
+        #[count(count)]
+        records: Vec<Offset32<Record>>,     // itemVariationDataOffsets
     }
 }
 
 table! {
     /// A record of an item variation store.
-    pub Record { // ItemVariationData
-        item_count        (u16     ),                // itemCount
-        short_delta_count (u16     ),                // shortDeltaCount
-        region_count      (u16     ),                // regionCount
-        region_indices    (Vec<u16>) [region_count], // regionIndices
+    pub struct Record { // ItemVariationData
+        item_count: u16,          // itemCount
+        short_delta_count: u16,   // shortDeltaCount
+        region_count: u16,        // regionCount
+        #[count(region_count)]
+        region_indices: Vec<u16>, // regionIndices
 
-        deltas (Vec<u8>) |this, tape| { // deltaSets
+        deltas: Vec<u8> |this, tape| { // deltaSets
             // The high bit of the count of word deltas indicates that words are 32 bits and other
             // deltas 16 bits long instead of 16 and 8, respectively.
             let word_count = (this.short_delta_count & 0x7FFF) as usize;

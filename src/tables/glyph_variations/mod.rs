@@ -9,31 +9,31 @@ use truetype::Result;
 table! {
     @define
     /// A glyph-variations table.
-    pub Table {
-        header        (Header            ),
-        shared_tuples (Vec<tuple::Record>), // sharedTuples
-        data          (Vec<Vec<u8>>      ), // glyphVariationData
+    pub struct Table {
+        header: Header,
+        shared_tuples: Vec<tuple::Record>, // sharedTuples
+        data: Vec<Vec<u8>>,                // glyphVariationData
     }
 }
 
 table! {
     /// The header of a glyph-variations table.
     #[derive(Copy)]
-    pub Header {
-        major_version        (u16) = { 1 }, // majorVersion
-        minor_version        (u16) = { 0 }, // minorVersion
-        axis_count           (u16), // axisCount
-        shared_tuple_count   (u16), // sharedTupleCount
-        shared_tuples_offset (u32), // sharedTuplesOffset
-        glyph_count          (u16), // glyphCount
-        flags                (Flags), // flags
-        data_offset          (u32), // glyphVariationDataArrayOffset
+    pub struct Header {
+        major_version: u16 = 1,    // majorVersion
+        minor_version: u16 = 0,    // minorVersion
+        axis_count: u16,           // axisCount
+        shared_tuple_count: u16,   // sharedTupleCount
+        shared_tuples_offset: u32, // sharedTuplesOffset
+        glyph_count: u16,          // glyphCount
+        flags: Flags,              // flags
+        data_offset: u32,          // glyphVariationDataArrayOffset
     }
 }
 
 flags! {
     /// Glyph-variations flags.
-    pub Flags(u16) {
+    pub struct Flags(u16) {
         0b0000_0000_0000_0001 => has_long_offsets,
         0b1111_1111_1111_1110 => is_invalid,
     }

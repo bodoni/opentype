@@ -8,9 +8,10 @@ use crate::Result;
 
 table! {
     /// Conditions.
-    pub Records { // ConditionSet
-        count   (u16                  ),         // conditionCount
-        records (Vec<Offset32<Record>>) [count], // conditionOffsets
+    pub struct Records { // ConditionSet
+        count: u16,                     // conditionCount
+        #[count(count)]
+        records: Vec<Offset32<Record>>, // conditionOffsets
     }
 }
 
@@ -24,11 +25,11 @@ pub enum Record {
 table! {
     /// A condition in format 1.
     #[derive(Copy)]
-    pub Format1 { // ConditionAxisRange
-        format      (u16), // format
-        axis_index  (u16), // axisIndex
-        start_value (q16), // filterRangeMinValue
-        end_value   (q16), // filterRangeMaxValue
+    pub struct Format1 { // ConditionAxisRange
+        format: u16,      // format
+        axis_index: u16,  // axisIndex
+        start_value: q16, // filterRangeMinValue
+        end_value: q16,   // filterRangeMaxValue
     }
 }
 

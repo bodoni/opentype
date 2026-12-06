@@ -42,10 +42,10 @@ table! {
     @read
     /// A paint referring to layer paints.
     #[derive(Copy)]
-    pub LayerReference { // PaintColrLayers
-        format      (u8 ) = { 1 }, // format
-        layer_count (u8 ), // numLayers
-        layer_index (u32), // firstLayerIndex
+    pub struct LayerReference { // PaintColrLayers
+        format: u8 = 1,   // format
+        layer_count: u8,  // numLayers
+        layer_index: u32, // firstLayerIndex
     }
 }
 
@@ -53,12 +53,12 @@ table! {
     @read
     /// A paint with a solid color.
     #[derive(Copy)]
-    pub Solid { // PaintSolid, PaintVarSolid
-        format        (u8 ), // format
-        palette_index (u16), // paletteIndex
-        alpha         (q16), // alpha
+    pub struct Solid { // PaintSolid, PaintVarSolid
+        format: u8,         // format
+        palette_index: u16, // paletteIndex
+        alpha: q16,         // alpha
 
-        variation_index (Option<u32>) |this, tape| { // varIndexBase
+        variation_index: Option<u32> |this, tape| { // varIndexBase
             variation!(this, tape, 3)
         },
     }
@@ -67,21 +67,21 @@ table! {
 table! {
     @read
     /// A paint with a linear gradient.
-    pub LinearGradient { // PaintLinearGradient, PaintVarLinearGradient
-        format            (u8 ), // format
-        color_line_offset (u24), // colorLineOffset
-        x0                (i16), // x0
-        y0                (i16), // y0
-        x1                (i16), // x1
-        y1                (i16), // y1
-        x2                (i16), // x2
-        y2                (i16), // y2
+    pub struct LinearGradient { // PaintLinearGradient, PaintVarLinearGradient
+        format: u8,             // format
+        color_line_offset: u24, // colorLineOffset
+        x0: i16,                // x0
+        y0: i16,                // y0
+        x1: i16,                // x1
+        y1: i16,                // y1
+        x2: i16,                // x2
+        y2: i16,                // y2
 
-        variation_index (Option<u32>) |this, tape, _| { // varIndexBase
+        variation_index: Option<u32> |this, tape, _| { // varIndexBase
             variation!(this, tape, 5)
         },
 
-        color_line (color_line::Record) |this, tape, position| {
+        color_line: color_line::Record |this, tape, position| {
             tape.jump_take_given(position, this.color_line_offset.0, this.format == 5)
         },
     }
@@ -90,21 +90,21 @@ table! {
 table! {
     @read
     /// A paint with a radial gradient.
-    pub RadialGradient { // PaintRadialGradient, PaintVarRadialGradient
-        format            (u8 ), // format
-        color_line_offset (u24), // colorLineOffset
-        x0                (i16), // x0
-        y0                (i16), // y0
-        radius0           (u16), // radius0
-        x1                (i16), // x1
-        y1                (i16), // y1
-        radius1           (u16), // radius1
+    pub struct RadialGradient { // PaintRadialGradient, PaintVarRadialGradient
+        format: u8,             // format
+        color_line_offset: u24, // colorLineOffset
+        x0: i16,                // x0
+        y0: i16,                // y0
+        radius0: u16,           // radius0
+        x1: i16,                // x1
+        y1: i16,                // y1
+        radius1: u16,           // radius1
 
-        variation_index (Option<u32>) |this, tape, _| { // varIndexBase
+        variation_index: Option<u32> |this, tape, _| { // varIndexBase
             variation!(this, tape, 7)
         },
 
-        color_line (color_line::Record) |this, tape, position| {
+        color_line: color_line::Record |this, tape, position| {
             tape.jump_take_given(position, this.color_line_offset.0, this.format == 7)
         },
     }
@@ -113,19 +113,19 @@ table! {
 table! {
     @read
     /// A paint with a sweep gradient.
-    pub SweepGradient { // PaintSweepGradient, PaintVarSweepGradient
-        format            (u8 ), // format
-        color_line_offset (u24), // colorLineOffset
-        center_x          (i16), // centerX
-        center_y          (i16), // centerY
-        start_angle       (q16), // startAngle
-        end_angle         (q16), // endAngle
+    pub struct SweepGradient { // PaintSweepGradient, PaintVarSweepGradient
+        format: u8,             // format
+        color_line_offset: u24, // colorLineOffset
+        center_x: i16,          // centerX
+        center_y: i16,          // centerY
+        start_angle: q16,       // startAngle
+        end_angle: q16,         // endAngle
 
-        variation_index (Option<u32>) |this, tape, _| { // varIndexBase
+        variation_index: Option<u32> |this, tape, _| { // varIndexBase
             variation!(this, tape, 9)
         },
 
-        color_line (color_line::Record) |this, tape, position| {
+        color_line: color_line::Record |this, tape, position| {
             tape.jump_take_given(position, this.color_line_offset.0, this.format == 9)
         },
     }
@@ -135,10 +135,10 @@ table! {
     @read
     /// A paint filling a glyph with another paint.
     #[derive(Copy)]
-    pub Glyph { // PaintGlyph
-        format       (u8     ) = { 10 }, // format
-        paint_offset (u24    ), // paintOffset
-        glyph_id     (GlyphID), // glyphID
+    pub struct Glyph { // PaintGlyph
+        format: u8 = 10,   // format
+        paint_offset: u24, // paintOffset
+        glyph_id: GlyphID, // glyphID
     }
 }
 
@@ -146,9 +146,9 @@ table! {
     @read
     /// A paint referring to a glyph paint.
     #[derive(Copy)]
-    pub GlyphReference { // PaintColrGlyph
-        format   (u8     ) = { 11 }, // format
-        glyph_id (GlyphID), // glyphID
+    pub struct GlyphReference { // PaintColrGlyph
+        format: u8 = 11,   // format
+        glyph_id: GlyphID, // glyphID
     }
 }
 
@@ -156,12 +156,12 @@ table! {
     @read
     /// A paint applying an affine transformation.
     #[derive(Copy)]
-    pub Transform { // PaintTransform, PaintVarTransform
-        format           (u8 ), // format
-        paint_offset     (u24), // paintOffset
-        transform_offset (u24), // transformOffset
+    pub struct Transform { // PaintTransform, PaintVarTransform
+        format: u8,            // format
+        paint_offset: u24,     // paintOffset
+        transform_offset: u24, // transformOffset
 
-        transform (affine::Record) |this, tape, position| {
+        transform: affine::Record |this, tape, position| {
             tape.jump_take_given(position, this.transform_offset.0, this.format == 13)
         },
     }
@@ -171,13 +171,13 @@ table! {
     @read
     /// A paint applying a translation.
     #[derive(Copy)]
-    pub Translate { // PaintTranslate, PaintVarTranslate
-        format       (u8 ), // format
-        paint_offset (u24), // paintOffset
-        dx           (i16), // dx
-        dy           (i16), // dy
+    pub struct Translate { // PaintTranslate, PaintVarTranslate
+        format: u8,        // format
+        paint_offset: u24, // paintOffset
+        dx: i16,           // dx
+        dy: i16,           // dy
 
-        variation_index (Option<u32>) |this, tape| { // varIndexBase
+        variation_index: Option<u32> |this, tape| { // varIndexBase
             variation!(this, tape, 15)
         },
     }
@@ -187,13 +187,13 @@ table! {
     @read
     /// A paint applying a scaling.
     #[derive(Copy)]
-    pub Scale { // PaintScale, PaintVarScale
-        format       (u8 ), // format
-        paint_offset (u24), // paintOffset
-        scale_x      (q16), // scaleX
-        scale_y      (q16), // scaleY
+    pub struct Scale { // PaintScale, PaintVarScale
+        format: u8,        // format
+        paint_offset: u24, // paintOffset
+        scale_x: q16,      // scaleX
+        scale_y: q16,      // scaleY
 
-        variation_index (Option<u32>) |this, tape| { // varIndexBase
+        variation_index: Option<u32> |this, tape| { // varIndexBase
             variation!(this, tape, 17)
         },
     }
@@ -203,15 +203,15 @@ table! {
     @read
     /// A paint applying a scaling around a center.
     #[derive(Copy)]
-    pub ScaleAroundCenter { // PaintScaleAroundCenter, PaintVarScaleAroundCenter
-        format       (u8 ), // format
-        paint_offset (u24), // paintOffset
-        scale_x      (q16), // scaleX
-        scale_y      (q16), // scaleY
-        center_x     (i16), // centerX
-        center_y     (i16), // centerY
+    pub struct ScaleAroundCenter { // PaintScaleAroundCenter, PaintVarScaleAroundCenter
+        format: u8,        // format
+        paint_offset: u24, // paintOffset
+        scale_x: q16,      // scaleX
+        scale_y: q16,      // scaleY
+        center_x: i16,     // centerX
+        center_y: i16,     // centerY
 
-        variation_index (Option<u32>) |this, tape| { // varIndexBase
+        variation_index: Option<u32> |this, tape| { // varIndexBase
             variation!(this, tape, 19)
         },
     }
@@ -221,12 +221,12 @@ table! {
     @read
     /// A paint applying a uniform scaling.
     #[derive(Copy)]
-    pub ScaleUniform { // PaintScaleUniform, PaintVarScaleUniform
-        format       (u8 ), // format
-        paint_offset (u24), // paintOffset
-        scale        (q16), // scale
+    pub struct ScaleUniform { // PaintScaleUniform, PaintVarScaleUniform
+        format: u8,        // format
+        paint_offset: u24, // paintOffset
+        scale: q16,        // scale
 
-        variation_index (Option<u32>) |this, tape| { // varIndexBase
+        variation_index: Option<u32> |this, tape| { // varIndexBase
             variation!(this, tape, 21)
         },
     }
@@ -236,14 +236,14 @@ table! {
     @read
     /// A paint applying a uniform scaling around a center.
     #[derive(Copy)]
-    pub ScaleUniformAroundCenter { // PaintScaleUniformAroundCenter, PaintVarScaleUniformAroundCenter
-        format       (u8 ), // format
-        paint_offset (u24), // paintOffset
-        scale        (q16), // scale
-        center_x     (i16), // centerX
-        center_y     (i16), // centerY
+    pub struct ScaleUniformAroundCenter { // PaintScaleUniformAroundCenter, PaintVarScaleUniformAroundCenter
+        format: u8,        // format
+        paint_offset: u24, // paintOffset
+        scale: q16,        // scale
+        center_x: i16,     // centerX
+        center_y: i16,     // centerY
 
-        variation_index (Option<u32>) |this, tape| { // varIndexBase
+        variation_index: Option<u32> |this, tape| { // varIndexBase
             variation!(this, tape, 23)
         },
     }
@@ -253,12 +253,12 @@ table! {
     @read
     /// A paint applying a rotation.
     #[derive(Copy)]
-    pub Rotate { // PaintRotate, PaintVarRotate
-        format       (u8 ), // format
-        paint_offset (u24), // paintOffset
-        angle        (q16), // angle
+    pub struct Rotate { // PaintRotate, PaintVarRotate
+        format: u8,        // format
+        paint_offset: u24, // paintOffset
+        angle: q16,        // angle
 
-        variation_index (Option<u32>) |this, tape| { // varIndexBase
+        variation_index: Option<u32> |this, tape| { // varIndexBase
             variation!(this, tape, 25)
         },
     }
@@ -268,14 +268,14 @@ table! {
     @read
     /// A paint applying a rotation around a center.
     #[derive(Copy)]
-    pub RotateAroundCenter { // PaintRotateAroundCenter, PaintVarRotateAroundCenter
-        format       (u8 ), // format
-        paint_offset (u24), // paintOffset
-        angle        (q16), // angle
-        center_x     (i16), // centerX
-        center_y     (i16), // centerY
+    pub struct RotateAroundCenter { // PaintRotateAroundCenter, PaintVarRotateAroundCenter
+        format: u8,        // format
+        paint_offset: u24, // paintOffset
+        angle: q16,        // angle
+        center_x: i16,     // centerX
+        center_y: i16,     // centerY
 
-        variation_index (Option<u32>) |this, tape| { // varIndexBase
+        variation_index: Option<u32> |this, tape| { // varIndexBase
             variation!(this, tape, 27)
         },
     }
@@ -285,13 +285,13 @@ table! {
     @read
     /// A paint applying a skew.
     #[derive(Copy)]
-    pub Skew { // PaintSkew, PaintVarSkew
-        format       (u8 ), // format
-        paint_offset (u24), // paintOffset
-        angle_x      (q16), // xSkewAngle
-        angle_y      (q16), // ySkewAngle
+    pub struct Skew { // PaintSkew, PaintVarSkew
+        format: u8,        // format
+        paint_offset: u24, // paintOffset
+        angle_x: q16,      // xSkewAngle
+        angle_y: q16,      // ySkewAngle
 
-        variation_index (Option<u32>) |this, tape| { // varIndexBase
+        variation_index: Option<u32> |this, tape| { // varIndexBase
             variation!(this, tape, 29)
         },
     }
@@ -301,15 +301,15 @@ table! {
     @read
     /// A paint applying a skew around a center.
     #[derive(Copy)]
-    pub SkewAroundCenter { // PaintSkewAroundCenter, PaintVarSkewAroundCenter
-        format       (u8 ), // format
-        paint_offset (u24), // paintOffset
-        angle_x      (q16), // xSkewAngle
-        angle_y      (q16), // ySkewAngle
-        center_x     (i16), // centerX
-        center_y     (i16), // centerY
+    pub struct SkewAroundCenter { // PaintSkewAroundCenter, PaintVarSkewAroundCenter
+        format: u8,        // format
+        paint_offset: u24, // paintOffset
+        angle_x: q16,      // xSkewAngle
+        angle_y: q16,      // ySkewAngle
+        center_x: i16,     // centerX
+        center_y: i16,     // centerY
 
-        variation_index (Option<u32>) |this, tape| { // varIndexBase
+        variation_index: Option<u32> |this, tape| { // varIndexBase
             variation!(this, tape, 31)
         },
     }
@@ -319,11 +319,11 @@ table! {
     @read
     /// A paint compositing two other paints.
     #[derive(Copy)]
-    pub Composite { // PaintComposite
-        format                (u8             ) = { 32 }, // format
-        source_paint_offset   (u24            ), // sourcePaintOffset
-        mode                  (composite::Mode), // compositeMode
-        backdrop_paint_offset (u24            ), // backdropPaintOffset
+    pub struct Composite { // PaintComposite
+        format: u8 = 32,            // format
+        source_paint_offset: u24,   // sourcePaintOffset
+        mode: composite::Mode,      // compositeMode
+        backdrop_paint_offset: u24, // backdropPaintOffset
     }
 }
 

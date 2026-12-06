@@ -8,34 +8,37 @@ use crate::tables::glyph_positioning::anchor;
 table! {
     @define
     /// A mark record in format 1.
-    pub Record1 { // MarkRecord
-        class_id (u16                     ), // markClass
-        anchor   (Offset16<anchor::Record>), // markAnchorOffset
+    pub struct Record1 { // MarkRecord
+        class_id: u16,                    // markClass
+        anchor: Offset16<anchor::Record>, // markAnchorOffset
     }
 }
 
 table! {
     /// Mark records in format 1.
-    pub Records1 { // MarkArray
-        count   (u16         ),         // markCount
-        records (Vec<Record1>) [count], // markRecords
+    pub struct Records1 { // MarkArray
+        count: u16,            // markCount
+        #[count(count)]
+        records: Vec<Record1>, // markRecords
     }
 }
 
 table! {
     @define
     /// A mark record in format 2.
-    pub Record2 { // Mark2Record
-        anchors (Vec<Option<Offset16<anchor::Record>>>), // mark2AnchorOffsets
+    pub struct Record2 { // Mark2Record
+        anchors: Vec<Option<Offset16<anchor::Record>>>, // mark2AnchorOffsets
     }
 }
 
 table! {
-    @given |mark_class_count: u16|
+    #[given(mark_class_count: u16)]
     /// Mark records in format 2.
-    pub Records2 { // Mark2Array
-        count   (u16         ),                                     // mark2Count
-        records (Vec<Record2>) [count] @given |_| mark_class_count, // mark2Records
+    pub struct Records2 { // Mark2Array
+        count: u16,            // mark2Count
+        #[count(count)]
+        #[given(|_| mark_class_count)]
+        records: Vec<Record2>, // mark2Records
     }
 }
 

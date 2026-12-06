@@ -5,31 +5,31 @@ use bytewise::offset::Offset16;
 use crate::layout::correction;
 
 table! {
-    @given |flags: Flags|
+    #[given(flags: Flags)]
     /// A value record.
-    pub Record { // ValueRecord
-        x_placement            (i16                                 ) // xPlacement
-                               @if |_| flags.has_x_placement(),
-        y_placement            (i16                                 ) // yPlacement
-                               @if |_| flags.has_y_placement(),
-        x_advance              (i16                                 ) // xAdvance
-                               @if |_| flags.has_x_advance(),
-        y_advance              (i16                                 ) // yAdvance
-                               @if |_| flags.has_y_advance(),
-        x_placement_correction (Option<Offset16<correction::Record>>) // xPlaDeviceOffset
-                               @if |_| flags.has_x_placement_correction(),
-        y_placement_correction (Option<Offset16<correction::Record>>) // yPlaDeviceOffset
-                               @if |_| flags.has_y_placement_correction(),
-        x_advance_correction   (Option<Offset16<correction::Record>>) // xAdvDeviceOffset
-                               @if |_| flags.has_x_advance_correction(),
-        y_advance_correction   (Option<Offset16<correction::Record>>) // yAdvDeviceOffset
-                               @if |_| flags.has_y_advance_correction(),
+    pub struct Record { // ValueRecord
+        #[if(|_| flags.has_x_placement())]
+        x_placement: i16,                                             // xPlacement
+        #[if(|_| flags.has_y_placement())]
+        y_placement: i16,                                             // yPlacement
+        #[if(|_| flags.has_x_advance())]
+        x_advance: i16,                                               // xAdvance
+        #[if(|_| flags.has_y_advance())]
+        y_advance: i16,                                               // yAdvance
+        #[if(|_| flags.has_x_placement_correction())]
+        x_placement_correction: Option<Offset16<correction::Record>>, // xPlaDeviceOffset
+        #[if(|_| flags.has_y_placement_correction())]
+        y_placement_correction: Option<Offset16<correction::Record>>, // yPlaDeviceOffset
+        #[if(|_| flags.has_x_advance_correction())]
+        x_advance_correction: Option<Offset16<correction::Record>>,   // xAdvDeviceOffset
+        #[if(|_| flags.has_y_advance_correction())]
+        y_advance_correction: Option<Offset16<correction::Record>>,   // yAdvDeviceOffset
     }
 }
 
 flags! {
     /// Value-record flags.
-    pub Flags(u16) { // ValueFormat
+    pub struct Flags(u16) { // ValueFormat
         0b0000_0000_0000_0001 => has_x_placement,
         0b0000_0000_0000_0010 => has_y_placement,
         0b0000_0000_0000_0100 => has_x_advance,

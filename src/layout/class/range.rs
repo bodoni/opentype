@@ -5,9 +5,9 @@ use truetype::GlyphID;
 table! {
     /// A range record of a glyph class.
     #[derive(Copy)]
-    pub Record { // ClassRangeRecord
-        start_glyph_id (GlyphID), // startGlyphID
-        end_glyph_id   (GlyphID), // endGlyphID
-        index          (u16    ), // class
+    pub struct Record { // ClassRangeRecord
+        start_glyph_id: GlyphID, // startGlyphID
+        end_glyph_id: GlyphID,   // endGlyphID
+        index: u16,              // class
     }
 }

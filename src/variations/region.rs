@@ -6,11 +6,11 @@ use crate::Result;
 
 table! {
     /// Variation regions.
-    pub Records { // VariationRegionList
-        axis_count   (u16), // axisCount
-        region_count (u16), // regionCount
+    pub struct Records { // VariationRegionList
+        axis_count: u16,   // axisCount
+        region_count: u16, // regionCount
 
-        records (Vec<Record>) |this, tape| { // variationRegions
+        records: Vec<Record> |this, tape| { // variationRegions
             (0..this.region_count)
                 .map(|_| {
                     Ok(Record {
@@ -25,18 +25,18 @@ table! {
 table! {
     @define
     /// A variation region.
-    pub Record { // VariationRegion
-        coordinates (Vec<Coordinates>), // regionAxes
+    pub struct Record { // VariationRegion
+        coordinates: Vec<Coordinates>, // regionAxes
     }
 }
 
 table! {
     /// Coordinates of a variation region along an axis.
     #[derive(Copy)]
-    pub Coordinates { // RegionAxisCoordinates
-        start (q16), // startCoord
-        peak  (q16), // peakCoord
-        end   (q16), // endCoord
+    pub struct Coordinates { // RegionAxisCoordinates
+        start: q16, // startCoord
+        peak: q16,  // peakCoord
+        end: q16,   // endCoord
     }
 }
 

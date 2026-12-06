@@ -6,38 +6,44 @@ use crate::Result;
 use crate::tables::glyph_positioning::value;
 
 table! {
-    @given |flags: (value::Flags, value::Flags)|
+    #[given(flags: (value::Flags, value::Flags))]
     /// A pair record in format 1.
-    pub Record1 { // PairValueRecord
-        glyph2_id (GlyphID      ),                    // secondGlyph
-        value1    (value::Record) @given |_| flags.0, // valueRecord1
-        value2    (value::Record) @given |_| flags.1, // valueRecord2
+    pub struct Record1 { // PairValueRecord
+        glyph2_id: GlyphID,    // secondGlyph
+        #[given(|_| flags.0)]
+        value1: value::Record, // valueRecord1
+        #[given(|_| flags.1)]
+        value2: value::Record, // valueRecord2
     }
 }
 
 table! {
-    @given |flags: (value::Flags, value::Flags)|
+    #[given(flags: (value::Flags, value::Flags))]
     /// Pair records in format 1.
-    pub Records1 { // PairSet
-        count   (u16         ),                          // pairValueCount
-        records (Vec<Record1>) [count] @given |_| flags, // pairValueRecords
+    pub struct Records1 { // PairSet
+        count: u16,            // pairValueCount
+        #[count(count)]
+        #[given(|_| flags)]
+        records: Vec<Record1>, // pairValueRecords
     }
 }
 
 table! {
-    @given |flags: (value::Flags, value::Flags)|
+    #[given(flags: (value::Flags, value::Flags))]
     /// A pair record in format 2.
-    pub Record2 { // Class2Record
-        value1 (value::Record) @given |_| flags.0, // valueRecord1
-        value2 (value::Record) @given |_| flags.1, // valueRecord2
+    pub struct Record2 { // Class2Record
+        #[given(|_| flags.0)]
+        value1: value::Record, // valueRecord1
+        #[given(|_| flags.1)]
+        value2: value::Record, // valueRecord2
     }
 }
 
 table! {
     @define
     /// Pair records in format 2.
-    pub Records2 { // Class1Record
-        records (Vec<Record2>), // class2Records
+    pub struct Records2 { // Class1Record
+        records: Vec<Record2>, // class2Records
     }
 }
 

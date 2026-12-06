@@ -19,32 +19,32 @@ pub enum Record {
 table! {
     /// An anchor in format 1.
     #[derive(Copy)]
-    pub Format1 { // AnchorFormat1
-        format (u16), // anchorFormat
-        x      (i16), // xCoordinate
-        y      (i16), // yCoordinate
+    pub struct Format1 { // AnchorFormat1
+        format: u16, // anchorFormat
+        x: i16,      // xCoordinate
+        y: i16,      // yCoordinate
     }
 }
 
 table! {
     /// An anchor in format 2.
     #[derive(Copy)]
-    pub Format2 { // AnchorFormat2
-        format (u16), // anchorFormat
-        x      (i16), // xCoordinate
-        y      (i16), // yCoordinate
-        index  (u16), // anchorPoint
+    pub struct Format2 { // AnchorFormat2
+        format: u16, // anchorFormat
+        x: i16,      // xCoordinate
+        y: i16,      // yCoordinate
+        index: u16,  // anchorPoint
     }
 }
 
 table! {
     /// An anchor in format 3.
-    pub Format3 { // AnchorFormat3
-        format       (u16                                 ), // anchorFormat
-        x            (i16                                 ), // xCoordinate
-        y            (i16                                 ), // yCoordinate
-        x_correction (Option<Offset16<correction::Record>>), // xDeviceOffset
-        y_correction (Option<Offset16<correction::Record>>), // yDeviceOffset
+    pub struct Format3 { // AnchorFormat3
+        format: u16,                                        // anchorFormat
+        x: i16,                                             // xCoordinate
+        y: i16,                                             // yCoordinate
+        x_correction: Option<Offset16<correction::Record>>, // xDeviceOffset
+        y_correction: Option<Offset16<correction::Record>>, // yDeviceOffset
     }
 }
 

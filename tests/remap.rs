@@ -3,8 +3,10 @@ use std::io::Cursor;
 use std::path::PathBuf;
 
 use opentype::layout::context::{ChainedRecord, Record as Context};
+use opentype::layout::correction::{self, Visit};
 use opentype::layout::mapping::{Mapping, Remap};
 use opentype::layout::{Class, Directory};
+use opentype::tables::glyph_definition::Table as Definition;
 use opentype::tables::glyph_positioning::{Type as Positioning, adjustment};
 use opentype::tables::glyph_substitution::Type as Substitution;
 use opentype::tables::{GlyphDefinition, GlyphPositioning, GlyphSubstitution};
@@ -14,6 +16,9 @@ use opentype::value::{Read, Write};
 use opentype::{File, Table};
 
 macro_rules! ok(($result:expr) => ($result.unwrap()));
+
+// A delta set with the regions it applies to and the size of its deltas.
+type Deltas = (Vec<u16>, u16, Vec<u8>);
 
 // Glyphs of a table paired with the identifiers to report them by.
 type Glyphs = [(GlyphID, GlyphID)];
@@ -118,6 +123,42 @@ fn glyph_substitution() {
     assert!(count > 0);
 }
 
+#[test]
+fn variations() {
+    let mut count = 0;
+    for (path, glyph_ids) in requests() {
+        let (Some(definition), Some(positioning)) = (
+            take::<GlyphDefinition>(&path),
+            take::<GlyphPositioning>(&path),
+        ) else {
+            continue;
+        };
+        if !matches!(&definition, Definition::Version1_3(table) if table.variations.is_some()) {
+            continue;
+        }
+        for mapping in mappings(&glyph_ids) {
+            let mut definition = definition.clone();
+            let mut positioning = positioning.clone();
+            definition.remap(&mapping);
+            positioning.remap(&mapping);
+            // The delta sets referred to stay the same.
+            let before = deltas(&mut definition, &mut positioning);
+            let size = store(&definition).len();
+            definition.prune_variations(Some(&mut positioning));
+            assert_eq!(
+                deltas(&mut definition, &mut positioning),
+                before,
+                "{path:?}"
+            );
+            assert!(store(&definition).len() <= size, "{path:?}");
+            round_trip(&definition, &definition.clone());
+            round_trip(&positioning, &positioning.clone());
+        }
+        count += 1;
+    }
+    assert!(count > 0);
+}
+
 // Return the adjustment of a pair of glyphs by a lookup, which is that of the first subtable
 // applying to the pair, with pair adjustments in format 1 not applying to the pairs they do not
 // list.
@@ -149,6 +190,40 @@ where
         }
     }
     None
+}
+
+// Return the delta sets referred to by the corrections of the carets and the positioning, in
+// order, with the regions they apply to.
+fn deltas(
+    definition: &mut GlyphDefinition,
+    positioning: &mut GlyphPositioning,
+) -> Vec<Option<Deltas>> {
+    let Definition::Version1_3(table) = definition else {
+        unreachable!();
+    };
+    let store = table.variations.clone().unwrap();
+    let mut values = vec![];
+    let mut function =
+        |record: &mut correction::Record| {
+            if let correction::Record::Variation(value) = record {
+                values.push(store.get(value.outer_index, value.inner_index).map(
+                    |(record, deltas)| {
+                        (
+                            record.region_indices.clone(),
+                            record.short_delta_count,
+                            deltas.to_vec(),
+                        )
+                    },
+                ));
+            }
+        };
+    if let Some(records) = table.ligatures.as_mut() {
+        for record in records.records.iter_mut() {
+            record.carets.visit(&mut function);
+        }
+    }
+    positioning.visit(&mut function);
+    values
 }
 
 // Expand the rules of a context in format 2 into the glyphs matched at each position.
@@ -336,6 +411,14 @@ fn select(glyphs: &Glyphs, class: Option<&Class>, indices: &[u16]) -> Vec<BTreeS
                 .collect()
         })
         .collect()
+}
+
+// Return the item variation store of a table written on its own.
+fn store(table: &GlyphDefinition) -> Vec<u8> {
+    let Definition::Version1_3(table) = table else {
+        unreachable!();
+    };
+    ok!(table.variations.as_ref().unwrap().to_bytes())
 }
 
 fn substitution(table: &Substitution, glyphs: &Glyphs) -> Vec<String> {

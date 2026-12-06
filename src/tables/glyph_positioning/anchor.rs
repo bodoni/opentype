@@ -3,7 +3,7 @@
 use bytewise::offset::Offset16;
 
 use crate::Result;
-use crate::layout::correction;
+use crate::layout::correction::{self, Visit};
 
 /// An anchor.
 #[derive(Clone, Debug)]
@@ -72,3 +72,12 @@ impl crate::value::Read for Record {
 graph! { @read Record }
 
 variants! { Record { Format1, Format2, Format3 } }
+
+impl Visit for Record {
+    fn visit(&mut self, function: &mut dyn FnMut(&mut correction::Record)) {
+        if let Self::Format3(value) = self {
+            value.x_correction.visit(function);
+            value.y_correction.visit(function);
+        }
+    }
+}

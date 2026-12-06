@@ -2,6 +2,7 @@
 
 use bytewise::offset::Offset16;
 
+use crate::layout::correction::{self, Visit};
 use crate::layout::coverage;
 use crate::layout::mapping::{Mapping, Remap, aligned, count};
 use crate::tables::glyph_positioning::anchor;
@@ -127,5 +128,49 @@ impl Remap for MarkToMark {
         );
         mark2s.record_count = count(mark2s.records.len());
         !mark1s.records.is_empty() && !mark2s.records.is_empty()
+    }
+}
+
+impl Visit for Cursive {
+    fn visit(&mut self, function: &mut dyn FnMut(&mut correction::Record)) {
+        for connection in self.connections.iter_mut() {
+            connection.start_anchor.visit(function);
+            connection.end_anchor.visit(function);
+        }
+    }
+}
+
+impl Visit for MarkToBase {
+    fn visit(&mut self, function: &mut dyn FnMut(&mut correction::Record)) {
+        marks(&mut self.marks, function);
+        for record in self.bases.records.iter_mut() {
+            record.anchors.visit(function);
+        }
+    }
+}
+
+impl Visit for MarkToLigature {
+    fn visit(&mut self, function: &mut dyn FnMut(&mut correction::Record)) {
+        marks(&mut self.marks, function);
+        for record in self.ligatures.records.iter_mut() {
+            for component in record.components.iter_mut() {
+                component.anchors.visit(function);
+            }
+        }
+    }
+}
+
+impl Visit for MarkToMark {
+    fn visit(&mut self, function: &mut dyn FnMut(&mut correction::Record)) {
+        marks(&mut self.mark1s, function);
+        for record in self.mark2s.records.iter_mut() {
+            record.anchors.visit(function);
+        }
+    }
+}
+
+fn marks(records: &mut mark::Records1, function: &mut dyn FnMut(&mut correction::Record)) {
+    for record in records.records.iter_mut() {
+        record.anchor.visit(function);
     }
 }

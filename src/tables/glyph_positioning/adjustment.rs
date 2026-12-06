@@ -3,6 +3,7 @@
 use bytewise::offset::Offset16;
 
 use crate::Result;
+use crate::layout::correction::{self, Visit};
 use crate::layout::mapping::{Mapping, Remap, aligned, count};
 use crate::layout::{class, coverage};
 use crate::tables::glyph_positioning::{pair, value};
@@ -176,3 +177,35 @@ graph! { @read Single, Pair }
 variants! { Single { Format1, Format2 } }
 
 variants! { Pair { Format1, Format2 } }
+
+impl Visit for Single {
+    fn visit(&mut self, function: &mut dyn FnMut(&mut correction::Record)) {
+        match self {
+            Self::Format1(table) => table.value.visit(function),
+            Self::Format2(table) => table.values.visit(function),
+        }
+    }
+}
+
+impl Visit for Pair {
+    fn visit(&mut self, function: &mut dyn FnMut(&mut correction::Record)) {
+        match self {
+            Self::Format1(table) => {
+                for records in table.records.iter_mut() {
+                    for record in records.records.iter_mut() {
+                        record.value1.visit(function);
+                        record.value2.visit(function);
+                    }
+                }
+            }
+            Self::Format2(table) => {
+                for records in table.records.iter_mut() {
+                    for record in records.records.iter_mut() {
+                        record.value1.visit(function);
+                        record.value2.visit(function);
+                    }
+                }
+            }
+        }
+    }
+}

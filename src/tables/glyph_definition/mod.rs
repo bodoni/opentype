@@ -7,11 +7,15 @@ pub mod caret;
 pub mod ligature;
 pub mod mark;
 
+use std::collections::BTreeSet;
+
 use bytewise::offset::{Offset16, Offset32};
 
 use crate::Result;
 use crate::layout::class;
+use crate::layout::correction::{self, Visit};
 use crate::layout::mapping::{Mapping, Remap, aligned, count};
+use crate::tables::GlyphPositioning;
 use crate::variations::item::Store;
 
 /// A glyph-definition table.
@@ -117,6 +121,35 @@ impl Table {
     }
 }
 
+impl Table {
+    /// Drop the delta sets of the item variation store that neither the table nor the given
+    /// glyph-positioning table refers to, and renumber the references of both.
+    pub fn prune_variations(&mut self, positioning: Option<&mut GlyphPositioning>) {
+        let Self::Version1_3(table) = self else {
+            return;
+        };
+        let mut positioning = positioning;
+        let mut indices = BTreeSet::new();
+        visit(&mut table.ligatures, &mut positioning, &mut |record| {
+            if let correction::Record::Variation(value) = record {
+                indices.insert((value.outer_index, value.inner_index));
+            }
+        });
+        let Some(store) = table.variations.as_mut() else {
+            return;
+        };
+        let mapping = store.retain(&indices);
+        visit(&mut table.ligatures, &mut positioning, &mut |record| {
+            if let correction::Record::Variation(value) = record
+                && let Some((outer, inner)) = mapping.get(&(value.outer_index, value.inner_index))
+            {
+                value.outer_index = *outer;
+                value.inner_index = *inner;
+            }
+        });
+    }
+}
+
 impl Remap for Table {
     fn remap(&mut self, mapping: &Mapping) -> bool {
         // The mark-glyph sets stay, even if empty, since lookups refer to them by index.
@@ -192,5 +225,20 @@ fn marks(value: &mut Option<Offset16<mark::Records>>, mapping: &Mapping) {
         for coverage in records.coverages.iter_mut() {
             coverage.remap(mapping);
         }
+    }
+}
+
+fn visit(
+    ligatures: &mut Option<Offset16<ligature::Records>>,
+    positioning: &mut Option<&mut GlyphPositioning>,
+    function: &mut dyn FnMut(&mut correction::Record),
+) {
+    if let Some(records) = ligatures.as_mut() {
+        for record in records.records.iter_mut() {
+            record.carets.visit(function);
+        }
+    }
+    if let Some(table) = positioning.as_mut() {
+        table.visit(function);
     }
 }

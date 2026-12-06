@@ -2,7 +2,7 @@
 
 use bytewise::offset::Offset16;
 
-use crate::layout::correction;
+use crate::layout::correction::{self, Visit};
 
 table! {
     #[given(flags: Flags)]
@@ -39,5 +39,14 @@ flags! {
         0b0000_0000_0100_0000 => has_x_advance_correction,
         0b0000_0000_1000_0000 => has_y_advance_correction,
         0b1111_1111_0000_0000 => is_invalid,
+    }
+}
+
+impl Visit for Record {
+    fn visit(&mut self, function: &mut dyn FnMut(&mut correction::Record)) {
+        self.x_placement_correction.visit(function);
+        self.y_placement_correction.visit(function);
+        self.x_advance_correction.visit(function);
+        self.y_advance_correction.visit(function);
     }
 }

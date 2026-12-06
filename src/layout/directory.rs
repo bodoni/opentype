@@ -6,6 +6,7 @@ use bytewise::error::Overflow;
 use bytewise::offset::{Offset16, Offset32};
 
 use crate::Result;
+use crate::layout::correction::{self, Visit};
 use crate::layout::feature::Variations;
 use crate::layout::mapping::{Mapping, Remap, count};
 use crate::layout::{feature, lookup, script};
@@ -152,6 +153,14 @@ impl<T: lookup::Type> Table<T> {
         }
         values.retain(|index| (*index as usize) < count);
         values
+    }
+}
+
+impl<T: Visit> Visit for Table<T> {
+    fn visit(&mut self, function: &mut dyn FnMut(&mut correction::Record)) {
+        for record in self.lookups_mut().records.iter_mut() {
+            record.tables.visit(function);
+        }
     }
 }
 

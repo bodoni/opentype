@@ -11,6 +11,12 @@ pub enum Record {
     Variation(Variation),
 }
 
+/// A type whose corrections can be visited.
+pub trait Visit {
+    /// Call a function on each correction held, recursively.
+    fn visit(&mut self, function: &mut dyn FnMut(&mut Record));
+}
+
 table! {
     @define
     /// A device correction.
@@ -51,6 +57,52 @@ impl crate::value::Write for Record {
 }
 
 graph! { Record }
+
+impl Visit for Record {
+    #[inline]
+    fn visit(&mut self, function: &mut dyn FnMut(&mut Record)) {
+        function(self)
+    }
+}
+
+impl<T: Visit> Visit for Option<T> {
+    #[inline]
+    fn visit(&mut self, function: &mut dyn FnMut(&mut Record)) {
+        if let Some(value) = self {
+            value.visit(function);
+        }
+    }
+}
+
+impl<T: Visit> Visit for Vec<T> {
+    #[inline]
+    fn visit(&mut self, function: &mut dyn FnMut(&mut Record)) {
+        for value in self.iter_mut() {
+            value.visit(function);
+        }
+    }
+}
+
+impl<T: Visit> Visit for Box<T> {
+    #[inline]
+    fn visit(&mut self, function: &mut dyn FnMut(&mut Record)) {
+        (**self).visit(function)
+    }
+}
+
+impl<T: Visit> Visit for bytewise::offset::Offset16<T> {
+    #[inline]
+    fn visit(&mut self, function: &mut dyn FnMut(&mut Record)) {
+        self.0.visit(function)
+    }
+}
+
+impl<T: Visit> Visit for bytewise::offset::Offset32<T> {
+    #[inline]
+    fn visit(&mut self, function: &mut dyn FnMut(&mut Record)) {
+        self.0.visit(function)
+    }
+}
 
 impl Default for Record {
     #[inline]

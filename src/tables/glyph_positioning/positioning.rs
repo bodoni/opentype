@@ -2,6 +2,7 @@
 
 use bytewise::offset::Offset32;
 
+use crate::layout::correction::{self, Visit};
 use crate::layout::mapping::{Mapping, Remap};
 use crate::tables::glyph_positioning::Type;
 
@@ -19,5 +20,12 @@ impl Remap for Extension {
     #[inline]
     fn remap(&mut self, mapping: &Mapping) -> bool {
         self.table.remap(mapping)
+    }
+}
+
+impl Visit for Extension {
+    #[inline]
+    fn visit(&mut self, function: &mut dyn FnMut(&mut correction::Record)) {
+        self.table.visit(function)
     }
 }

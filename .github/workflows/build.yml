@@ -10,6 +10,13 @@ on:
   workflow_dispatch:
 
 jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install nightly --profile=minimal
+      - run: cargo +nightly bench
+
   check:
     runs-on: ubuntu-latest
     steps:

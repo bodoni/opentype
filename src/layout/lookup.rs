@@ -10,7 +10,7 @@ use crate::Result;
 #[derive(Clone, Debug)]
 #[rustfmt::skip]
 pub struct Records<T> { // LookupList
-    pub count: u16,                        // lookupCount
+    pub record_count: u16,                 // lookupCount
     pub records: Vec<Offset16<Record<T>>>, // lookupOffsets
 }
 
@@ -52,7 +52,7 @@ impl<T> Default for Records<T> {
     #[inline]
     fn default() -> Self {
         Self {
-            count: 0,
+            record_count: 0,
             records: vec![],
         }
     }
@@ -60,11 +60,14 @@ impl<T> Default for Records<T> {
 
 impl<T: crate::graph::Read<u16>> crate::graph::Read for Records<T> {
     fn read<U: crate::tape::Read>(tape: &mut U, base: u64, _: ()) -> Result<Self> {
-        let count = tape.take::<u16>()?;
-        let records = (0..count)
+        let record_count = tape.take::<u16>()?;
+        let records = (0..record_count)
             .map(|_| crate::graph::Read::read(tape, base, ()))
             .collect::<Result<_>>()?;
-        Ok(Self { count, records })
+        Ok(Self {
+            record_count,
+            records,
+        })
     }
 }
 

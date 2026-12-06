@@ -83,7 +83,7 @@ fn closure() {
         scripts: Default::default(),
         features: Default::default(),
         lookups: Offset16(Records {
-            count: tables.len() as u16,
+            record_count: tables.len() as u16,
             records: tables
                 .into_iter()
                 .map(|table| {
@@ -213,7 +213,7 @@ fn lookup_indices() {
                 .collect(),
         }),
         lookups: Offset16(Records {
-            count: tables.len() as u16,
+            record_count: tables.len() as u16,
             records: tables
                 .into_iter()
                 .map(|table| {

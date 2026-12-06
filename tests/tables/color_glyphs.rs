@@ -35,7 +35,7 @@ mod kalnia_glaze {
         assert_eq!(table.paints.len(), 1698);
 
         let map = ok!(table.map.as_ref());
-        assert_eq!(map.count, 1870);
+        assert_eq!(map.entry_count, 1870);
         assert_eq!(map.get(0), Some((0xffff, 0xffff)));
         assert_eq!(ok!(table.variations.as_ref()).records.len(), 1);
 

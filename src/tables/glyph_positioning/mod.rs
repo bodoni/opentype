@@ -81,8 +81,8 @@ impl crate::layout::correction::Visit for Type {
     }
 }
 
-impl crate::layout::mapping::Remap for Type {
-    fn remap(&mut self, mapping: &crate::layout::mapping::Mapping) -> bool {
+impl truetype::glyph::Remap for Type {
+    fn remap(&mut self, mapping: &truetype::glyph::Mapping) -> bool {
         match self {
             Self::SingleAdjustment(table) => table.remap(mapping),
             Self::PairAdjustment(table) => table.remap(mapping),

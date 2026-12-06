@@ -1,5 +1,6 @@
+use truetype::glyph::{Mapping, Remap};
+
 use super::{Format1, Format2, Record, range};
-use crate::layout::mapping::{Mapping, Remap};
 
 #[test]
 fn format1() {

@@ -1,10 +1,11 @@
 //! Attachments.
 
 use bytewise::offset::Offset16;
+use truetype::glyph::{Mapping, Remap};
 
 use crate::layout::correction::{self, Visit};
 use crate::layout::coverage;
-use crate::layout::mapping::{Mapping, Remap, aligned, count};
+use crate::layout::mapping::{aligned, count};
 use crate::tables::glyph_positioning::anchor;
 use crate::tables::glyph_positioning::{base, ligature, mark};
 

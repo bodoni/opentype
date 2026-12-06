@@ -10,11 +10,12 @@ pub mod mark;
 use std::collections::BTreeSet;
 
 use bytewise::offset::{Offset16, Offset32};
+use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
 use crate::layout::class;
 use crate::layout::correction::{self, Visit};
-use crate::layout::mapping::{Mapping, Remap, aligned, count};
+use crate::layout::mapping::{aligned, count};
 use crate::tables::GlyphPositioning;
 use crate::variations::item::Store;
 

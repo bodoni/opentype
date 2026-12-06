@@ -19,6 +19,7 @@ mod tests;
 use std::collections::{BTreeMap, BTreeSet};
 
 use truetype::GlyphID;
+use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
 use crate::graph::{Graph, Index, Size};
@@ -188,6 +189,94 @@ impl Table {
             }
         }
         values
+    }
+}
+
+impl Remap for Table {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        // The base glyphs, glyph paints, and clips of dropped glyphs are dropped, and the layers
+        // of the base glyphs kept are kept, those shared once. The glyphs referred to by layers
+        // and paints are renumbered, with dropped ones, which no glyph kept reaches if the
+        // glyphs kept are closed, replaced with glyph zero.
+        let glyph_id = |value| mapping.get(value).unwrap_or(0);
+        let layers = std::mem::take(&mut self.layers);
+        let mut starts = BTreeMap::new();
+        self.glyphs.retain_mut(|record| {
+            let Some(value) = mapping.get(record.glyph_id) else {
+                return false;
+            };
+            record.glyph_id = value;
+            let range = (record.layer_index, record.layer_count);
+            record.layer_index =
+                *starts.entry(range).or_insert_with(|| {
+                    let start = self.layers.len();
+                    let range = record.layer_index as usize
+                        ..(record.layer_index as usize)
+                            .saturating_add(record.layer_count as usize)
+                            .min(layers.len());
+                    self.layers
+                        .extend(layers.get(range).into_iter().flatten().map(|layer| {
+                            layer::Record {
+                                glyph_id: glyph_id(layer.glyph_id),
+                                ..*layer
+                            }
+                        }));
+                    start as u16
+                });
+            true
+        });
+        if let Some(records) = self.glyph_paints.as_mut() {
+            records
+                .records
+                .retain_mut(|record| match mapping.get(record.glyph_id) {
+                    Some(value) => {
+                        record.glyph_id = value;
+                        true
+                    }
+                    _ => false,
+                });
+            records.record_count = records.records.len() as u32;
+        }
+        for paint in self.paints.values_mut() {
+            match paint {
+                paint::Record::Glyph(value) => value.glyph_id = glyph_id(value.glyph_id),
+                paint::Record::GlyphReference(value) => value.glyph_id = glyph_id(value.glyph_id),
+                _ => {}
+            }
+        }
+        if let Some(clips) = self.clips.as_mut() {
+            // Consecutive glyphs kept with the same clip box share a range, extending over the
+            // glyphs not kept.
+            let records = std::mem::take(&mut clips.records);
+            let find = |glyph_id| {
+                let index = records.partition_point(|record| record.end_glyph_id < glyph_id);
+                records
+                    .get(index)
+                    .filter(|record| record.start_glyph_id <= glyph_id)
+                    .map(|_| index)
+            };
+            let mut previous = None;
+            for (glyph_id, other_glyph_id) in mapping.iter() {
+                let index = find(glyph_id);
+                match (index, clips.records.last_mut()) {
+                    (Some(index), Some(record)) if previous == Some(index) => {
+                        record.end_glyph_id = other_glyph_id;
+                    }
+                    (Some(index), _) => clips.records.push(clip::Record {
+                        start_glyph_id: other_glyph_id,
+                        end_glyph_id: other_glyph_id,
+                        clip_box: records[index].clip_box,
+                    }),
+                    _ => {}
+                }
+                previous = index;
+            }
+            clips.record_count = clips.records.len() as u32;
+            if clips.records.is_empty() {
+                self.clips = None;
+            }
+        }
+        true
     }
 }
 

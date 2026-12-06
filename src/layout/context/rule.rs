@@ -2,10 +2,11 @@
 
 use bytewise::offset::Offset16;
 use truetype::GlyphID;
+use truetype::glyph::{Mapping, Remap};
 
 use crate::layout::class::Classes;
 use crate::layout::context::action;
-use crate::layout::mapping::{Mapping, Remap, count};
+use crate::layout::mapping::count;
 
 table! {
     /// A sequence rule.

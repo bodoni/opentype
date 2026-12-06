@@ -10,8 +10,9 @@ pub mod directory;
 pub mod feature;
 pub mod language;
 pub mod lookup;
-pub mod mapping;
 pub mod script;
+
+pub(crate) mod mapping;
 
 pub use class::Record as Class;
 pub use context::{ChainedRecord as ChainedContext, Record as Context};

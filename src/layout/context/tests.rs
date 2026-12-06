@@ -1,7 +1,7 @@
 use bytewise::offset::Offset16;
+use truetype::glyph::{Mapping, Remap};
 
 use super::{ChainedFormat2, ChainedRecord, action, rule};
-use crate::layout::mapping::{Mapping, Remap};
 use crate::layout::{class, coverage};
 
 #[test]

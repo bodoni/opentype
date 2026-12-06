@@ -1,12 +1,12 @@
 //! Substitutions.
 
-use truetype::GlyphID;
-
 use bytewise::offset::{Offset16, Offset32};
+use truetype::GlyphID;
+use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
 use crate::layout::coverage;
-use crate::layout::mapping::{Mapping, Remap, aligned, count};
+use crate::layout::mapping::{aligned, count};
 use crate::tables::glyph_substitution::{Type, alternate, ligature, sequence};
 
 /// A single substitution.

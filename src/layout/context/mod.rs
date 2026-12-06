@@ -9,9 +9,10 @@ mod tests;
 use std::collections::BTreeSet;
 
 use bytewise::offset::Offset16;
+use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
-use crate::layout::mapping::{Mapping, Remap, aligned, count};
+use crate::layout::mapping::{aligned, count};
 use crate::layout::{class, coverage};
 
 /// A contextual lookup.

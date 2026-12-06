@@ -1,8 +1,7 @@
 //! Sequences.
 
 use truetype::GlyphID;
-
-use crate::layout::mapping::{Mapping, Remap};
+use truetype::glyph::{Mapping, Remap};
 
 table! {
     /// A sequence of substitutes.

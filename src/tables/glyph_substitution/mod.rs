@@ -181,8 +181,8 @@ impl crate::layout::lookup::Type for Type {
     }
 }
 
-impl crate::layout::mapping::Remap for Type {
-    fn remap(&mut self, mapping: &crate::layout::mapping::Mapping) -> bool {
+impl truetype::glyph::Remap for Type {
+    fn remap(&mut self, mapping: &truetype::glyph::Mapping) -> bool {
         match self {
             Self::SingleSubstitution(table) => table.remap(mapping),
             Self::MultipleSubstitution(table) => table.remap(mapping),

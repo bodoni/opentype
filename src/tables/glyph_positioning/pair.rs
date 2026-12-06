@@ -1,9 +1,10 @@
 //! Pairs.
 
 use truetype::GlyphID;
+use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
-use crate::layout::mapping::{Mapping, Remap, count};
+use crate::layout::mapping::count;
 use crate::tables::glyph_positioning::value;
 
 table! {

@@ -4,13 +4,13 @@ use std::path::PathBuf;
 
 use opentype::layout::context::{ChainedRecord, Record as Context};
 use opentype::layout::correction::{self, Visit};
-use opentype::layout::mapping::{Mapping, Remap};
 use opentype::layout::{Class, Directory};
 use opentype::tables::glyph_definition::Table as Definition;
 use opentype::tables::glyph_positioning::{Type as Positioning, adjustment};
 use opentype::tables::glyph_substitution::Type as Substitution;
-use opentype::tables::{GlyphDefinition, GlyphPositioning, GlyphSubstitution};
+use opentype::tables::{ColorGlyphs, GlyphDefinition, GlyphPositioning, GlyphSubstitution};
 use opentype::truetype::GlyphID;
+use opentype::truetype::glyph::{Mapping, Remap};
 use opentype::truetype::tables::CharacterMapping;
 use opentype::value::{Read, Write};
 use opentype::{File, Table};
@@ -22,6 +22,73 @@ type Deltas = (Vec<u16>, u16, Vec<u8>);
 
 // Glyphs of a table paired with the identifiers to report them by.
 type Glyphs = [(GlyphID, GlyphID)];
+
+#[test]
+fn color_glyphs() {
+    let mut count = 0;
+    for path in fixtures() {
+        let Some(table) = take::<ColorGlyphs>(&path) else {
+            continue;
+        };
+        let Some(glyph_ids) = request(&path, (0x20..0x7F).chain(0x1F600..0x1F650)) else {
+            continue;
+        };
+        let closure = table.closure(&glyph_ids);
+        for mapping in mappings(&closure) {
+            let mut other = table.clone();
+            assert!(other.remap(&mapping));
+            round_trip(&table, &other);
+            let map = |glyph_ids: &BTreeSet<GlyphID>| {
+                glyph_ids
+                    .iter()
+                    .filter_map(|glyph_id| mapping.get(*glyph_id))
+                    .collect::<BTreeSet<_>>()
+            };
+            assert_eq!(other.closure(&map(&glyph_ids)), map(&closure), "{path:?}");
+            // The layers and the clip boxes of the glyphs kept stay.
+            let layers = |table: &ColorGlyphs, glyph_id| {
+                table
+                    .glyphs
+                    .iter()
+                    .find(|record| record.glyph_id == glyph_id)
+                    .map(|record| {
+                        let start = record.layer_index as usize;
+                        table.layers[start..start + record.layer_count as usize]
+                            .iter()
+                            .map(|layer| (layer.glyph_id, layer.palette_index))
+                            .collect::<Vec<_>>()
+                    })
+            };
+            let clip = |table: &ColorGlyphs, glyph_id| {
+                table.clips.as_ref().and_then(|clips| {
+                    clips
+                        .records
+                        .iter()
+                        .find(|record| {
+                            record.start_glyph_id <= glyph_id && glyph_id <= record.end_glyph_id
+                        })
+                        .map(|record| format!("{:?}", *record.clip_box))
+                })
+            };
+            for (glyph_id, other_glyph_id) in mapping.iter() {
+                let expected = layers(&table, glyph_id).map(|values| {
+                    values
+                        .into_iter()
+                        .map(|(glyph_id, index)| (mapping.get(glyph_id).unwrap_or(0), index))
+                        .collect::<Vec<_>>()
+                });
+                assert_eq!(layers(&other, other_glyph_id), expected, "{path:?}");
+                assert_eq!(
+                    clip(&other, other_glyph_id),
+                    clip(&table, glyph_id),
+                    "{path:?}"
+                );
+            }
+        }
+        count += 1;
+    }
+    assert!(count > 0);
+}
 
 #[test]
 fn glyph_definition() {
@@ -353,16 +420,24 @@ fn positioning(table: &Positioning, glyphs: &Glyphs) -> Vec<String> {
     }
 }
 
+// Return the glyphs of the given characters of a fixture.
+fn request<T: IntoIterator<Item = u32>>(path: &PathBuf, codes: T) -> Option<BTreeSet<GlyphID>> {
+    let table = take::<CharacterMapping>(path)?;
+    let mapping = table.select().ok()?.mapping::<u32>().ok()?;
+    Some(
+        codes
+            .into_iter()
+            .filter_map(|code| mapping.get(&code).copied())
+            .collect(),
+    )
+}
+
 // Return the glyphs of the printable ASCII characters of each fixture.
 fn requests() -> Vec<(PathBuf, BTreeSet<GlyphID>)> {
     fixtures()
         .into_iter()
         .filter_map(|path| {
-            let table = take::<CharacterMapping>(&path)?;
-            let mapping = table.select().ok()?.mapping::<u32>().ok()?;
-            let glyph_ids = (0x20..0x7F)
-                .filter_map(|code| mapping.get(&code).copied())
-                .collect::<BTreeSet<_>>();
+            let glyph_ids = request(&path, 0x20..0x7F)?;
             Some((path, glyph_ids))
         })
         .collect()

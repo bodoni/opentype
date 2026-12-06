@@ -6,9 +6,10 @@ pub mod range;
 mod tests;
 
 use truetype::GlyphID;
+use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
-use crate::layout::mapping::{Mapping, Remap, count};
+use crate::layout::mapping::count;
 
 /// A glyph coverage.
 #[derive(Clone, Debug)]

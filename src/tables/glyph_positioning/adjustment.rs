@@ -1,10 +1,11 @@
 //! Adjustments.
 
 use bytewise::offset::Offset16;
+use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
 use crate::layout::correction::{self, Visit};
-use crate::layout::mapping::{Mapping, Remap, aligned, count};
+use crate::layout::mapping::{aligned, count};
 use crate::layout::{class, coverage};
 use crate::tables::glyph_positioning::{pair, value};
 

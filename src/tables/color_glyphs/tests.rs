@@ -1,8 +1,11 @@
 use std::io::Cursor;
 
+use truetype::glyph::{Mapping, Remap};
 use truetype::u24;
 
-use super::{Header, Header1, Table, composite, glyph, glyph_paint, layer, layer_paint, paint};
+use super::{
+    Header, Header0, Header1, Table, composite, glyph, glyph_paint, layer, layer_paint, paint,
+};
 use crate::value::{Read, Write};
 
 macro_rules! ok(($result:expr) => ($result.unwrap()));
@@ -120,6 +123,47 @@ fn closure() {
     assert_eq!(table.closure(&[2].into()), [1, 2, 10, 11].into());
     assert_eq!(table.closure(&[3].into()), [3, 13, 14].into());
     assert_eq!(table.closure(&[7, 10].into()), [7, 10].into());
+}
+
+#[test]
+fn remap_version0() {
+    // The second base glyph is dropped, the layers shared by the first and the third ones are
+    // kept once, and the layers of the second one are dropped.
+    let mut table = Table {
+        header: Header::Version0(Header0::default()),
+        glyphs: [(5, 0, 2), (6, 2, 1), (8, 0, 2)]
+            .map(|(glyph_id, layer_index, layer_count)| glyph::Record {
+                glyph_id,
+                layer_index,
+                layer_count,
+            })
+            .to_vec(),
+        layers: [(10, 0), (11, 1), (12, 2)]
+            .map(|(glyph_id, palette_index)| layer::Record {
+                glyph_id,
+                palette_index,
+            })
+            .to_vec(),
+        glyph_paints: None,
+        layer_paints: None,
+        clips: None,
+        map: None,
+        variations: None,
+        paints: Default::default(),
+    };
+    assert!(table.remap(&Mapping::consecutive([0, 5, 8, 10, 11])));
+    let glyphs = table
+        .glyphs
+        .iter()
+        .map(|record| (record.glyph_id, record.layer_index, record.layer_count))
+        .collect::<Vec<_>>();
+    assert_eq!(glyphs, [(1, 0, 2), (2, 0, 2)]);
+    let layers = table
+        .layers
+        .iter()
+        .map(|record| (record.glyph_id, record.palette_index))
+        .collect::<Vec<_>>();
+    assert_eq!(layers, [(3, 0), (4, 1)]);
 }
 
 #[test]

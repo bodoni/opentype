@@ -1,8 +1,9 @@
 //! Alternates.
 
 use truetype::GlyphID;
+use truetype::glyph::{Mapping, Remap};
 
-use crate::layout::mapping::{Mapping, Remap, count};
+use crate::layout::mapping::count;
 
 table! {
     /// A set of alternates.

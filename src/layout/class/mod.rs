@@ -8,9 +8,10 @@ mod tests;
 use std::collections::{BTreeMap, BTreeSet};
 
 use truetype::GlyphID;
+use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
-use crate::layout::mapping::{Mapping, Remap, count};
+use crate::layout::mapping::count;
 
 /// A glyph class.
 #[derive(Clone, Debug)]

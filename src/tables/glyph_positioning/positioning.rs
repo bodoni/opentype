@@ -1,9 +1,9 @@
 //! Positionings.
 
 use bytewise::offset::Offset32;
+use truetype::glyph::{Mapping, Remap};
 
 use crate::layout::correction::{self, Visit};
-use crate::layout::mapping::{Mapping, Remap};
 use crate::tables::glyph_positioning::Type;
 
 table! {

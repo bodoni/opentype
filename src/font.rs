@@ -59,13 +59,13 @@ impl Font {
     }
 
     /// Read a table given a parameter.
-    pub fn take_given<'l, T, U>(&self, tape: &mut T, parameter: U::Parameter) -> Result<Option<U>>
+    pub fn take_given<T, U, V>(&self, tape: &mut T, parameter: V) -> Result<Option<U>>
     where
         T: crate::tape::Read,
-        U: Table + crate::walue::Read<'l>,
+        U: Table + crate::walue::Read<V>,
     {
         self.position::<T, U>(tape)?
-            .map(|_| tape.take_given::<U>(parameter))
+            .map(|_| tape.take_given(parameter))
             .transpose()
     }
 }

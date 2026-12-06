@@ -47,7 +47,7 @@ impl crate::value::Read for Table {
         let offsets: Vec<u32> = if header.flags.has_long_offsets() {
             tape.take_given(glyph_count + 1)?
         } else {
-            tape.take_given::<Vec<u16>>(glyph_count + 1)?
+            tape.take_given::<Vec<u16>, _>(glyph_count + 1)?
                 .into_iter()
                 .map(|offset| 2 * offset as u32)
                 .collect()

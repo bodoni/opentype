@@ -36,9 +36,7 @@ choices! {
     }
 }
 
-impl crate::walue::Read<'static> for Record {
-    type Parameter = bool;
-
+impl crate::walue::Read<bool> for Record {
     fn read<T: crate::tape::Read>(tape: &mut T, variable: bool) -> Result<Self> {
         let extend = tape.take()?;
         let stop_count = tape.take::<u16>()?;
@@ -53,9 +51,7 @@ impl crate::walue::Read<'static> for Record {
     }
 }
 
-impl crate::walue::Read<'static> for Stop {
-    type Parameter = bool;
-
+impl crate::walue::Read<bool> for Stop {
     fn read<T: crate::tape::Read>(tape: &mut T, variable: bool) -> Result<Self> {
         Ok(Self {
             position: tape.take()?,

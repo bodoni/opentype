@@ -19,9 +19,7 @@ table! {
     }
 }
 
-impl crate::walue::Read<'static> for Record {
-    type Parameter = bool;
-
+impl crate::walue::Read<bool> for Record {
     fn read<T: crate::tape::Read>(tape: &mut T, variable: bool) -> Result<Self> {
         Ok(Self {
             xx: tape.take()?,

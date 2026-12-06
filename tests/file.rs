@@ -40,10 +40,10 @@ fn ttf_regular() {
     let font_header = ok!(ok!(file[0].take::<_, FontHeader>(&mut tape)));
     let maximum_profile = ok!(ok!(file[0].take::<_, MaximumProfile>(&mut tape)));
     let glyph_mapping = ok!(ok!(
-        file[0].take_given::<_, GlyphMapping>(&mut tape, (&font_header, &maximum_profile))
+        file[0].take_given::<_, GlyphMapping, _>(&mut tape, (&font_header, &maximum_profile))
     ));
     let _ = ok!(ok!(
-        file[0].take_given::<_, GlyphData>(&mut tape, &glyph_mapping)
+        file[0].take_given::<_, GlyphData, _>(&mut tape, &glyph_mapping)
     ));
 }
 

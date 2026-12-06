@@ -21,10 +21,8 @@ flags! {
     }
 }
 
-impl crate::walue::Read<'static> for Record {
-    type Parameter = u16;
-
-    fn read<T: crate::tape::Read>(tape: &mut T, axis_count: Self::Parameter) -> Result<Self> {
+impl crate::walue::Read<u16> for Record {
+    fn read<T: crate::tape::Read>(tape: &mut T, axis_count: u16) -> Result<Self> {
         Ok(Self {
             subfamily_name_id: tape.take()?,
             flags: tape.take()?,

@@ -19,8 +19,8 @@ table! {
     /// Clip records.
     pub struct Records { // ClipList
         format: u8 = 1,       // format
-        count: u32,           // numClips
-        #[count(count)]
+        record_count: u32,    // numClips
+        #[count(record_count)]
         records: Vec<Record>, // clips
     }
 }

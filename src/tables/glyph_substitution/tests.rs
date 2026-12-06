@@ -184,7 +184,7 @@ fn lookup_indices() {
         major_version: 1,
         minor_version: 0,
         scripts: Offset16(script::Records {
-            count: 1,
+            header_count: 1,
             headers: vec![script::Header {
                 tag: truetype::Tag(*b"DFLT"),
                 record: Offset16(script::Record {
@@ -199,7 +199,7 @@ fn lookup_indices() {
             }],
         }),
         features: Offset16(feature::Records {
-            count: features.len() as u16,
+            header_count: features.len() as u16,
             headers: features
                 .iter()
                 .map(|(tag, indices)| feature::Header {

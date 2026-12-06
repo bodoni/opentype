@@ -17,8 +17,8 @@ table! {
     #[given(mark_class_count: u16)]
     /// Base records.
     pub struct Records { // BaseArray
-        count: u16,           // baseCount
-        #[count(count)]
+        record_count: u16,    // baseCount
+        #[count(record_count)]
         #[given(|_| mark_class_count)]
         records: Vec<Record>, // baseRecords
     }

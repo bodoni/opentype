@@ -18,8 +18,8 @@ table! {
     /// Ligature records.
     pub struct Records { // LigCaretList
         coverage: Offset16<coverage::Record>, // coverageOffset
-        count: u16,                           // ligGlyphCount
-        #[count(count)]
+        record_count: u16,                    // ligGlyphCount
+        #[count(record_count)]
         records: Vec<Offset16<Record>>,       // ligGlyphOffsets
     }
 }

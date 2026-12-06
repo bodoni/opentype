@@ -17,8 +17,8 @@ table! {
     /// Attachment records.
     pub struct Records { // AttachList
         coverage: Offset16<coverage::Record>, // coverageOffset
-        count: u16,                           // glyphCount
-        #[count(count)]
+        record_count: u16,                    // glyphCount
+        #[count(record_count)]
         records: Vec<Offset16<Record>>,       // attachPointOffsets
     }
 }

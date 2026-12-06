@@ -20,8 +20,8 @@ table! {
 table! {
     /// Sequence rules.
     pub struct Records { // SequenceRuleSet
-        count: u16,                     // seqRuleCount
-        #[count(count)]
+        record_count: u16,              // seqRuleCount
+        #[count(record_count)]
         records: Vec<Offset16<Record>>, // seqRuleOffsets
     }
 }
@@ -41,8 +41,8 @@ table! {
 table! {
     /// Class sequence rules.
     pub struct ClassRecords { // ClassSequenceRuleSet
-        count: u16,                          // classSeqRuleCount
-        #[count(count)]
+        record_count: u16,                   // classSeqRuleCount
+        #[count(record_count)]
         records: Vec<Offset16<ClassRecord>>, // classSeqRuleOffsets
     }
 }
@@ -68,8 +68,8 @@ table! {
 table! {
     /// Chained sequence rules.
     pub struct ChainedRecords { // ChainedSequenceRuleSet
-        count: u16,                            // chainedSeqRuleCount
-        #[count(count)]
+        record_count: u16,                     // chainedSeqRuleCount
+        #[count(record_count)]
         records: Vec<Offset16<ChainedRecord>>, // chainedSeqRuleOffsets
     }
 }
@@ -95,8 +95,8 @@ table! {
 table! {
     /// Chained class sequence rules.
     pub struct ChainedClassRecords { // ChainedClassSequenceRuleSet
-        count: u16,                                 // chainedClassSeqRuleCount
-        #[count(count)]
+        record_count: u16,                          // chainedClassSeqRuleCount
+        #[count(record_count)]
         records: Vec<Offset16<ChainedClassRecord>>, // chainedClassSeqRuleOffsets
     }
 }

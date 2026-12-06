@@ -8,8 +8,8 @@ table! {
     /// Sets of marks.
     pub struct Records { // MarkGlyphSets
         format: u16 = 1,                            // format
-        count: u16,                                 // markGlyphSetCount
-        #[count(count)]
+        coverage_count: u16,                        // markGlyphSetCount
+        #[count(coverage_count)]
         coverages: Vec<Offset32<coverage::Record>>, // coverageOffsets
     }
 }

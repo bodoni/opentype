@@ -7,8 +7,8 @@ use crate::layout::language;
 table! {
     /// A script list.
     pub struct Records { // ScriptList
-        count: u16,           // scriptCount
-        #[count(count)]
+        header_count: u16,    // scriptCount
+        #[count(header_count)]
         headers: Vec<Header>, // scriptRecords
     }
 }

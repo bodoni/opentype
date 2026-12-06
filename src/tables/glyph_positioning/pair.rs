@@ -21,8 +21,8 @@ table! {
     #[given(flags: (value::Flags, value::Flags))]
     /// Pair records in format 1.
     pub struct Records1 { // PairSet
-        count: u16,            // pairValueCount
-        #[count(count)]
+        record_count: u16,     // pairValueCount
+        #[count(record_count)]
         #[given(|_| flags)]
         records: Vec<Record1>, // pairValueRecords
     }

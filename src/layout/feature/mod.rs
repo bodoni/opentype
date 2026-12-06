@@ -11,8 +11,8 @@ use crate::Result;
 table! {
     /// A feature list.
     pub struct Records { // FeatureList
-        count: u16,           // featureCount
-        #[count(count)]
+        header_count: u16,    // featureCount
+        #[count(header_count)]
         headers: Vec<Header>, // featureRecords
     }
 }
@@ -42,8 +42,8 @@ table! {
     pub struct Variations { // FeatureVariations
         major_version: u16 = 1,          // majorVersion
         minor_version: u16 = 0,          // minorVersion
-        count: u32,                      // featureVariationRecordCount
-        #[count(count)]
+        record_count: u32,               // featureVariationRecordCount
+        #[count(record_count)]
         #[given(|_| tags)]
         records: Vec<variation::Record>, // featureVariationRecords
     }

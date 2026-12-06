@@ -55,8 +55,8 @@ table! {
         coverage: Offset16<coverage::Record>,   // coverageOffset
         value1_flags: value::Flags,             // valueFormat1
         value2_flags: value::Flags,             // valueFormat2
-        count: u16,                             // pairSetCount
-        #[count(count)]
+        record_count: u16,                      // pairSetCount
+        #[count(record_count)]
         #[given(|this| (this.value1_flags, this.value2_flags))]
         records: Vec<Offset16<pair::Records1>>, // pairSetOffsets
     }

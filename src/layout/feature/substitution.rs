@@ -10,8 +10,8 @@ table! {
     pub struct Records { // FeatureTableSubstitution
         major_version: u16 = 1, // majorVersion
         minor_version: u16 = 0, // minorVersion
-        count: u16,             // substitutionCount
-        #[count(count)]
+        record_count: u16,      // substitutionCount
+        #[count(record_count)]
         #[given(|_| tags)]
         records: Vec<Record>,   // substitutions
     }

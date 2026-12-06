@@ -15,10 +15,8 @@ table! {
     @read
     /// Glyph-paint records.
     pub struct Records { // BaseGlyphList
-        count: u32, // numBaseGlyphPaintRecords
-
-        records: Vec<Record> |this, tape| { // baseGlyphPaintRecords
-            (0..this.count).map(|_| tape.take()).collect()
-        },
+        record_count: u32,    // numBaseGlyphPaintRecords
+        #[count(record_count)]
+        records: Vec<Record>, // baseGlyphPaintRecords
     }
 }

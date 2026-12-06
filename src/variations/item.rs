@@ -9,8 +9,8 @@ table! {
     pub struct Store { // ItemVariationStore
         format: u16 = 1,                    // format
         regions: Offset32<region::Records>, // offsetToVariationRegionList
-        count: u16,                         // itemVariationDataCount
-        #[count(count)]
+        record_count: u16,                  // itemVariationDataCount
+        #[count(record_count)]
         records: Vec<Offset32<Record>>,     // itemVariationDataOffsets
     }
 }

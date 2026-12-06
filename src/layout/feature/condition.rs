@@ -9,8 +9,8 @@ use crate::Result;
 table! {
     /// Conditions.
     pub struct Records { // ConditionSet
-        count: u16,                     // conditionCount
-        #[count(count)]
+        record_count: u16,              // conditionCount
+        #[count(record_count)]
         records: Vec<Offset32<Record>>, // conditionOffsets
     }
 }

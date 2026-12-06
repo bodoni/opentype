@@ -38,7 +38,7 @@ fn closure() {
             },
         ],
         glyph_paints: Some(glyph_paint::Records {
-            count: 2,
+            record_count: 2,
             records: vec![
                 glyph_paint::Record {
                     glyph_id: 1,
@@ -51,7 +51,7 @@ fn closure() {
             ],
         }),
         layer_paints: Some(layer_paint::Records {
-            count: 3,
+            offset_count: 3,
             offsets: vec![100, 120, 130],
         }),
         clips: None,

@@ -227,9 +227,9 @@ mod source_serif {
         assert_eq!(record.tables.len(), 1);
         match &*record.tables[0] {
             Type::LigatureSubstitution(table) => {
-                assert_eq!(table.count, 1);
+                assert_eq!(table.record_count, 1);
                 let table = &table.records[0];
-                assert_eq!(table.count, 3);
+                assert_eq!(table.record_count, 3);
                 let table = &table.records[0];
                 assert_eq!(table.glyph_count, 2);
             }

@@ -17,8 +17,8 @@ table! {
 table! {
     /// Ligature records.
     pub struct Records { // LigatureSet
-        count: u16,                     // ligatureCount
-        #[count(count)]
+        record_count: u16,              // ligatureCount
+        #[count(record_count)]
         records: Vec<Offset16<Record>>, // ligatureOffsets
     }
 }

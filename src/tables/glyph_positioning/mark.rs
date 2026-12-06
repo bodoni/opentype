@@ -17,8 +17,8 @@ table! {
 table! {
     /// Mark records in format 1.
     pub struct Records1 { // MarkArray
-        count: u16,            // markCount
-        #[count(count)]
+        record_count: u16,     // markCount
+        #[count(record_count)]
         records: Vec<Record1>, // markRecords
     }
 }
@@ -35,8 +35,8 @@ table! {
     #[given(mark_class_count: u16)]
     /// Mark records in format 2.
     pub struct Records2 { // Mark2Array
-        count: u16,            // mark2Count
-        #[count(count)]
+        record_count: u16,     // mark2Count
+        #[count(record_count)]
         #[given(|_| mark_class_count)]
         records: Vec<Record2>, // mark2Records
     }

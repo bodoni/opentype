@@ -9,8 +9,8 @@ table! {
     #[given(mark_class_count: u16)]
     /// Ligature records.
     pub struct Records { // LigatureArray
-        count: u16,                     // ligatureCount
-        #[count(count)]
+        record_count: u16,              // ligatureCount
+        #[count(record_count)]
         #[given(|_| mark_class_count)]
         records: Vec<Offset16<Record>>, // ligatureAttachOffsets
     }
@@ -20,8 +20,8 @@ table! {
     #[given(mark_class_count: u16)]
     /// A ligature record.
     pub struct Record { // LigatureAttach
-        count: u16,                 // componentCount
-        #[count(count)]
+        component_count: u16,       // componentCount
+        #[count(component_count)]
         #[given(|_| mark_class_count)]
         components: Vec<Component>, // componentRecords
     }

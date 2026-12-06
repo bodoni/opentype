@@ -14,6 +14,8 @@ pub mod value;
 
 use std::collections::BTreeSet;
 
+use bytewise::offset::Offset32;
+
 use crate::Result;
 use crate::layout::{Directory, context};
 
@@ -49,6 +51,15 @@ impl crate::layout::lookup::Type for Type {
             Self::ExtensionPositioning(table) => Some((table.r#type, &**table.table)),
             _ => None,
         }
+    }
+
+    fn wrap(r#type: u16, table: Self) -> (u16, Self) {
+        let table = positioning::Extension {
+            format: 1,
+            r#type,
+            table: Offset32(Box::new(table)),
+        };
+        (9, Self::ExtensionPositioning(table))
     }
 }
 

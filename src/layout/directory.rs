@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use bytewise::error::Overflow;
 use bytewise::offset::{Offset16, Offset32};
 
 use crate::Result;
@@ -217,10 +218,31 @@ impl<U: crate::graph::Write> crate::graph::Write for Table<U> {
     }
 }
 
-impl<U: crate::graph::Write> crate::value::Write for Table<U> {
-    #[inline]
+impl<U> crate::value::Write for Table<U>
+where
+    U: crate::graph::Write + lookup::Type + Clone,
+{
     fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        tape.give_bytes(&crate::graph::Write::to_bytes(self, ())?)
+        // Lookups are turned into extensions when offsets do not fit otherwise, starting from the
+        // last ones, which are placed the farthest, with their number doubled each time.
+        let count = self.lookups().records.len();
+        let mut promoted = 0;
+        loop {
+            let result = if promoted == 0 {
+                crate::graph::Write::to_bytes(self, ())
+            } else {
+                let mut table = self.clone();
+                table.lookups_mut().promote(promoted);
+                crate::graph::Write::to_bytes(&table, ())
+            };
+            match result {
+                Ok(data) => return tape.give_bytes(&data),
+                Err(error) if promoted < count && Overflow::find(&error).is_some() => {
+                    promoted = (2 * promoted).clamp(1, count);
+                }
+                Err(error) => return Err(error),
+            }
+        }
     }
 }
 

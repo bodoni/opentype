@@ -48,6 +48,116 @@ mod crimson_text {
     }
 }
 
+mod overflow {
+    use bytewise::offset::Offset16;
+    use opentype::layout::directory::{Table, Version1_0};
+    use opentype::layout::lookup::{Record, Records};
+    use opentype::layout::{Lookups, coverage};
+    use opentype::tables::GlyphPositioning;
+    use opentype::tables::glyph_positioning::{Type, adjustment, value};
+    use opentype::value::{Read, Write};
+
+    #[test]
+    fn attach() {
+        // The subtables fit when placed right after their lookups.
+        let table = build(4);
+        let other = round_trip(&table);
+        assert!(types(&other).iter().all(|value| *value == 1));
+    }
+
+    #[test]
+    fn promote() {
+        // The lookups do not fit without some of them turned into extensions, starting from the
+        // last ones.
+        let table = build(8);
+        let other = round_trip(&table);
+        let types = types(&other);
+        assert_eq!(types[0], 1);
+        assert_eq!(types[7], 9);
+        assert!(types.iter().all(|value| *value == 1 || *value == 9));
+        for (one, other) in lookups(&table).iter().zip(lookups(&other)) {
+            assert_eq!(one.tables.len(), other.tables.len());
+            for (one, other) in one.tables.iter().zip(other.tables.iter()) {
+                assert_eq!(ok!(one.to_bytes()), ok!(other.to_bytes()));
+            }
+        }
+    }
+
+    // Build a table with lookups of single adjustments of 8000 glyphs each, which share their
+    // coverage and differ in their values.
+    fn build(lookup_count: usize) -> GlyphPositioning {
+        let records = (0..lookup_count)
+            .map(|lookup| {
+                let table = adjustment::Single2 {
+                    format: 2,
+                    coverage: Offset16(coverage::Record::Format1(coverage::Format1 {
+                        format: 1,
+                        glyph_count: 0,
+                        glyph_ids: (0..8000).collect(),
+                    })),
+                    value_flags: value::Flags(0b100),
+                    value_count: 0,
+                    values: (0..8000)
+                        .map(|glyph| value::Record {
+                            x_advance: (7 * lookup + glyph) as i16,
+                            ..Default::default()
+                        })
+                        .collect(),
+                };
+                let table = Type::SingleAdjustment(adjustment::Single::Format2(table));
+                Offset16(Record {
+                    r#type: 1,
+                    flags: Default::default(),
+                    table_count: 1,
+                    tables: vec![Offset16(table)],
+                    mark_filtering_set: None,
+                })
+            })
+            .collect();
+        Table::Version1_0(Version1_0 {
+            major_version: 1,
+            minor_version: 0,
+            scripts: Default::default(),
+            features: Default::default(),
+            lookups: Offset16(Records {
+                record_count: 0,
+                records,
+            }),
+        })
+    }
+
+    // Return the lookups with their extensions unwrapped.
+    fn lookups(table: &GlyphPositioning) -> Vec<Record<Type>> {
+        let Lookups { records, .. } = table.lookups();
+        records
+            .iter()
+            .map(|record| {
+                let mut record = (**record).clone();
+                for table in record.tables.iter_mut() {
+                    if let Type::ExtensionPositioning(value) = &**table {
+                        *table = Offset16((**value.table).clone());
+                    }
+                }
+                record
+            })
+            .collect()
+    }
+
+    fn round_trip(table: &GlyphPositioning) -> GlyphPositioning {
+        let data = ok!(table.to_bytes());
+        ok!(GlyphPositioning::read(&mut std::io::Cursor::new(&data)))
+    }
+
+    fn types(table: &GlyphPositioning) -> Vec<u16> {
+        table
+            .lookups()
+            .records
+            .iter()
+            .map(|record| record.r#type)
+            .collect()
+    }
+}
+
 mod source_serif {
     use opentype::layout::Language;
     use opentype::layout::Script;

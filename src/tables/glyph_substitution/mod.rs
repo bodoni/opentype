@@ -12,6 +12,7 @@ mod tests;
 
 use std::collections::BTreeSet;
 
+use bytewise::offset::Offset32;
 use truetype::GlyphID;
 
 use crate::Result;
@@ -168,6 +169,15 @@ impl crate::layout::lookup::Type for Type {
             Self::ExtensionSubstitution(table) => Some((table.r#type, &**table.table)),
             _ => None,
         }
+    }
+
+    fn wrap(r#type: u16, table: Self) -> (u16, Self) {
+        let table = substitution::Extension {
+            format: 1,
+            r#type,
+            table: Offset32(Box::new(table)),
+        };
+        (7, Self::ExtensionSubstitution(table))
     }
 }
 

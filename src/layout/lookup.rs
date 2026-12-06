@@ -34,6 +34,12 @@ pub trait Type {
     fn extension(&self) -> Option<(u16, &Self)> {
         None
     }
+
+    /// Wrap a table of a type into an extension, and return the type of extensions together
+    /// with the extension.
+    fn wrap(r#type: u16, table: Self) -> (u16, Self)
+    where
+        Self: Sized;
 }
 
 flags! {
@@ -55,6 +61,34 @@ impl<T> Default for Records<T> {
             record_count: 0,
             records: vec![],
         }
+    }
+}
+
+impl<T: Type> Records<T> {
+    // Turn the last lookups of a count into extensions unless they are already.
+    pub(crate) fn promote(&mut self, count: usize) {
+        for record in self.records.iter_mut().rev().take(count) {
+            record.promote();
+        }
+    }
+}
+
+impl<T: Type> Record<T> {
+    // Turn the lookup into an extension unless it is already.
+    fn promote(&mut self) {
+        if self.tables.iter().any(|table| table.extension().is_some()) {
+            return;
+        }
+        let mut r#type = self.r#type;
+        self.tables = std::mem::take(&mut self.tables)
+            .into_iter()
+            .map(|table| {
+                let (other, table) = T::wrap(self.r#type, table.0);
+                r#type = other;
+                Offset16(table)
+            })
+            .collect();
+        self.r#type = r#type;
     }
 }
 

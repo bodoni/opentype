@@ -40,13 +40,6 @@ pub fn narrow(value: usize) -> Result<u16> {
     }
 }
 
-pub fn widen(value: usize) -> Result<u32> {
-    match u32::try_from(value) {
-        Ok(value) => Ok(value),
-        _ => raise!("found too large an offset"),
-    }
-}
-
 // Write a count, offsets relative to the start of the count, and the items, with absent items
 // having an offset of zero.
 pub fn list<T, U>(tape: &mut T, items: &[Option<&U>]) -> Result<()>

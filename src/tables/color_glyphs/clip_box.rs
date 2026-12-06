@@ -61,3 +61,5 @@ impl crate::value::Write for Record {
         }
     }
 }
+
+graph! { Record }

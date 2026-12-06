@@ -112,7 +112,7 @@ mod noto_color_emoji {
         assert_eq!(clips.records.len(), 1966);
         let clip = &clips.records[0];
         assert_eq!((clip.start_glyph_id, clip.end_glyph_id), (2, 3));
-        let clip_box = match clip.clip_box {
+        let clip_box = match *clip.clip_box {
             clip_box::Record::Format1(ref value) => value,
             _ => unreachable!(),
         };

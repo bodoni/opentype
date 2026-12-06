@@ -158,14 +158,24 @@ mod noto_color_emoji {
 
 // Write a table, check that it reads back equivalent to the original one, ignoring offsets, and
 // check that writing it again gives the same. The paints are keyed by their offsets, which
-// legitimately differ, and are compared in order instead.
+// legitimately differ, and are compared as reached from the glyph paints and the layer paints
+// instead.
 fn round_trip(fixture: crate::support::Fixture) {
     use std::io::Cursor;
 
     use opentype::tables::ColorGlyphs;
+    use opentype::tables::color_glyphs::Header;
     use opentype::value::{Read, Write};
 
     use crate::support::strip_offsets;
+
+    fn expand(table: &ColorGlyphs, offset: u32, result: &mut String) {
+        let paint = ok!(table.paints.get(&offset));
+        result.push_str(&strip_offsets(&format!("{paint:?}")));
+        for other in paint.paint_offsets().into_iter().flatten() {
+            expand(table, offset + other, result);
+        }
+    }
 
     let table: ColorGlyphs = ok!(Read::read(&mut crate::support::setup(
         fixture,
@@ -175,21 +185,32 @@ fn round_trip(fixture: crate::support::Fixture) {
     let other: ColorGlyphs = ok!(Read::read(&mut Cursor::new(&data)));
     assert_eq!(ok!(other.to_bytes()), data);
     let describe = |table: &ColorGlyphs| {
-        strip_offsets(&format!(
-            "{:?} {:?} {:?} {:?} {:?} {:?} {:?} {:?}",
+        let (glyph_paint_offset, layer_paint_offset) = match table.header {
+            Header::Version1(ref header) => (header.glyph_paint_offset, header.layer_paint_offset),
+            _ => unreachable!(),
+        };
+        let mut paints = String::new();
+        if let Some(ref value) = table.glyph_paints {
+            for record in value.records.iter() {
+                paints.push_str(&format!("{}: ", record.glyph_id));
+                expand(table, glyph_paint_offset + record.paint_offset, &mut paints);
+            }
+        }
+        if let Some(ref value) = table.layer_paints {
+            for offset in value.offsets.iter() {
+                expand(table, layer_paint_offset + offset, &mut paints);
+            }
+        }
+        format!(
+            "{} {:?} {:?} {:?} {:?} {:?} {}",
+            table.paints.len(),
             table.glyphs,
             table.layers,
-            table.glyph_paints.as_ref().map(|value| value
-                .records
-                .iter()
-                .map(|record| record.glyph_id)
-                .collect::<Vec<_>>()),
-            table.layer_paints.as_ref().map(|value| value.count),
-            table.clips,
+            strip_offsets(&format!("{:?}", table.clips)),
             table.map,
             table.variations,
-            table.paints.values().collect::<Vec<_>>(),
-        ))
+            paints,
+        )
     };
     assert_eq!(describe(&other), describe(&table));
 }

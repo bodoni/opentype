@@ -73,6 +73,8 @@ impl crate::value::Write for Map {
     }
 }
 
+graph! { @write Map }
+
 #[cfg(test)]
 mod tests {
     use std::io::Cursor;

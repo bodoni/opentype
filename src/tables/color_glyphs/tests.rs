@@ -3,7 +3,7 @@ use std::io::Cursor;
 use truetype::u24;
 
 use super::{Header, Header1, Table, composite, glyph, glyph_paint, layer, layer_paint, paint};
-use crate::value::Read;
+use crate::value::{Read, Write};
 
 macro_rules! ok(($result:expr) => ($result.unwrap()));
 
@@ -147,6 +147,7 @@ fn version0() {
     assert_eq!(table.layers[1].palette_index, 0xffff);
     assert!(table.glyph_paints.is_none());
     assert!(table.paints.is_empty());
+    assert_eq!(ok!(table.to_bytes()), &data[2..]);
 }
 
 #[test]
@@ -203,4 +204,5 @@ fn version1() {
         }
         _ => unreachable!(),
     }
+    assert!(table.to_bytes().is_err());
 }

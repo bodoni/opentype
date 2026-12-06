@@ -75,3 +75,5 @@ impl crate::value::Write for Records {
         Ok(())
     }
 }
+
+graph! { @write Records }

@@ -4,8 +4,8 @@ mod adobe_vf_prototype {
 
     #[test]
     fn features() {
-        let GlyphPositioning { features, .. } =
-            ok!(Read::read(&mut setup!(AdobeVFPrototypeTTF, "GPOS")));
+        let table: GlyphPositioning = ok!(Read::read(&mut setup!(AdobeVFPrototypeTTF, "GPOS")));
+        let features = table.features();
         let tags = features
             .headers
             .iter()
@@ -29,7 +29,8 @@ mod crimson_text {
 
     #[test]
     fn features() {
-        let GlyphPositioning { features, .. } = ok!(Read::read(&mut setup!(CrimsonText, "GPOS")));
+        let table: GlyphPositioning = ok!(Read::read(&mut setup!(CrimsonText, "GPOS")));
+        let features = table.features();
         let tags = features
             .headers
             .iter()
@@ -55,8 +56,8 @@ mod source_serif {
 
     #[test]
     fn features() {
-        let GlyphPositioning { features, .. } =
-            ok!(Read::read(&mut setup!(SourceSerifPro, "GPOS")));
+        let table: GlyphPositioning = ok!(Read::read(&mut setup!(SourceSerifPro, "GPOS")));
+        let features = table.features();
         let tags = features
             .headers
             .iter()
@@ -79,7 +80,8 @@ mod source_serif {
 
     #[test]
     fn lookups() {
-        let GlyphPositioning { lookups, .. } = ok!(Read::read(&mut setup!(SourceSerifPro, "GPOS")));
+        let table: GlyphPositioning = ok!(Read::read(&mut setup!(SourceSerifPro, "GPOS")));
+        let lookups = table.lookups();
         assert_eq!(lookups.records.len(), 1);
         let record = &lookups.records[0];
         assert!(record.mark_filtering_set.is_none());
@@ -101,7 +103,8 @@ mod source_serif {
 
     #[test]
     fn scripts() {
-        let GlyphPositioning { scripts, .. } = ok!(Read::read(&mut setup!(SourceSerifPro, "GPOS")));
+        let table: GlyphPositioning = ok!(Read::read(&mut setup!(SourceSerifPro, "GPOS")));
+        let scripts = table.scripts();
         let tags = scripts
             .headers
             .iter()

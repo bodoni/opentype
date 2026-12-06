@@ -66,7 +66,7 @@ impl Directory<Type> {
         let mut values = vec![];
         loop {
             let count = glyph_ids.len();
-            for (index, record) in self.lookups.records.iter().enumerate() {
+            for (index, record) in self.lookups().records.iter().enumerate() {
                 if !filter(index) {
                     continue;
                 }

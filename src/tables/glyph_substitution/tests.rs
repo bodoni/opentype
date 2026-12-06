@@ -2,6 +2,7 @@ use std::io::Cursor;
 
 use super::{Table, Type, alternate, ligature, sequence, substitution};
 use crate::layout::context::action;
+use crate::layout::directory::Version1_0;
 use crate::layout::lookup::{Record, Records};
 use crate::layout::{context, coverage, feature, language, script};
 use bytewise::offset::{Offset16, Offset32};
@@ -76,7 +77,7 @@ fn closure() {
             ..Default::default()
         })),
     ];
-    let table = Table {
+    let table = Table::Version1_0(Version1_0 {
         major_version: 1,
         minor_version: 0,
         scripts: Default::default(),
@@ -96,8 +97,7 @@ fn closure() {
                 })
                 .collect(),
         }),
-        variations: None,
-    };
+    });
 
     assert!(table.closure(&[].into()).is_empty());
     assert_eq!(
@@ -180,7 +180,7 @@ fn lookup_indices() {
         (b"smcp", vec![1, 3]),
         (b"zzzz", vec![5]),
     ];
-    let table = Table {
+    let table = Table::Version1_0(Version1_0 {
         major_version: 1,
         minor_version: 0,
         scripts: Offset16(script::Records {
@@ -227,8 +227,7 @@ fn lookup_indices() {
                 })
                 .collect(),
         }),
-        variations: None,
-    };
+    });
     let lookup_indices = |tags: &[&[u8; 4]]| {
         let tags = tags.iter().map(|tag| truetype::Tag(**tag)).collect();
         table.lookup_indices(&tags).into_iter().collect::<Vec<_>>()

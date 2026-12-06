@@ -5,8 +5,8 @@ use opentype::value::{Read, Write};
 #[test]
 fn table() {
     let table: GlyphDefinition = ok!(Read::read(&mut setup!(OpenSans, "GDEF")));
-    assert_eq!(table.minor_version, 0);
-    match table.glyph_class.as_deref() {
+    assert!(matches!(table, GlyphDefinition::Version1_0(_)));
+    match table.glyph_class() {
         Some(class::Record::Format2(table)) => {
             assert_eq!(table.range_count, 1);
             assert_eq!(table.ranges[0].start_glyph_id, 0);
@@ -14,8 +14,8 @@ fn table() {
         }
         _ => unreachable!(),
     }
-    assert!(table.attachments.is_none());
-    match &table.ligatures {
+    assert!(table.attachments().is_none());
+    match table.ligatures() {
         Some(table) => assert_eq!(table.record_count, 0),
         _ => unreachable!(),
     }
@@ -45,7 +45,7 @@ fn write() {
         // differently in some cases.
         assert_eq!(written.len(), original.len());
         let carets = |table: &GlyphDefinition| {
-            table.ligatures.as_ref().map(|ligatures| {
+            table.ligatures().map(|ligatures| {
                 ligatures
                     .coverage
                     .iter()

@@ -6,12 +6,11 @@ pub mod class;
 pub mod context;
 pub mod correction;
 pub mod coverage;
+pub mod directory;
 pub mod feature;
 pub mod language;
 pub mod lookup;
 pub mod script;
-
-mod directory;
 
 pub use class::Record as Class;
 pub use context::{ChainedRecord as ChainedContext, Record as Context};

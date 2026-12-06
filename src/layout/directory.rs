@@ -1,3 +1,5 @@
+//! The layout directory.
+
 use std::collections::BTreeSet;
 
 use bytewise::offset::{Offset16, Offset32};
@@ -8,13 +10,94 @@ use crate::layout::{feature, lookup, script};
 
 /// A layout directory.
 #[derive(Clone, Debug)]
-pub struct Table<T> {
+pub enum Table<T> {
+    /// Version 1.0.
+    Version1_0(Version1_0<T>),
+    /// Version 1.1.
+    Version1_1(Version1_1<T>),
+}
+
+/// A layout directory of version 1.0.
+#[derive(Clone, Debug)]
+pub struct Version1_0<T> {
+    pub major_version: u16,                    // majorVersion
+    pub minor_version: u16,                    // minorVersion
+    pub scripts: Offset16<script::Records>,    // scriptListOffset
+    pub features: Offset16<feature::Records>,  // featureListOffset
+    pub lookups: Offset16<lookup::Records<T>>, // lookupListOffset
+}
+
+/// A layout directory of version 1.1.
+#[derive(Clone, Debug)]
+pub struct Version1_1<T> {
     pub major_version: u16,                       // majorVersion
     pub minor_version: u16,                       // minorVersion
     pub scripts: Offset16<script::Records>,       // scriptListOffset
     pub features: Offset16<feature::Records>,     // featureListOffset
     pub lookups: Offset16<lookup::Records<T>>,    // lookupListOffset
     pub variations: Option<Offset32<Variations>>, // featureVariationsOffset
+}
+
+macro_rules! field(
+    ($table:expr, $field:ident) => (
+        match $table {
+            Table::Version1_0(table) => &table.$field,
+            Table::Version1_1(table) => &table.$field,
+        }
+    );
+    (@mut $table:expr, $field:ident) => (
+        match $table {
+            Table::Version1_0(table) => &mut table.$field,
+            Table::Version1_1(table) => &mut table.$field,
+        }
+    );
+);
+
+impl<T> Table<T> {
+    /// Return the scripts.
+    #[inline]
+    pub fn scripts(&self) -> &script::Records {
+        field!(self, scripts)
+    }
+
+    /// Return the scripts for modification.
+    #[inline]
+    pub fn scripts_mut(&mut self) -> &mut script::Records {
+        field!(@mut self, scripts)
+    }
+
+    /// Return the features.
+    #[inline]
+    pub fn features(&self) -> &feature::Records {
+        field!(self, features)
+    }
+
+    /// Return the features for modification.
+    #[inline]
+    pub fn features_mut(&mut self) -> &mut feature::Records {
+        field!(@mut self, features)
+    }
+
+    /// Return the lookups.
+    #[inline]
+    pub fn lookups(&self) -> &lookup::Records<T> {
+        field!(self, lookups)
+    }
+
+    /// Return the lookups for modification.
+    #[inline]
+    pub fn lookups_mut(&mut self) -> &mut lookup::Records<T> {
+        field!(@mut self, lookups)
+    }
+
+    /// Return the feature variations, which are present as of version 1.1.
+    #[inline]
+    pub fn variations(&self) -> Option<&Variations> {
+        match self {
+            Self::Version1_0(_) => None,
+            Self::Version1_1(table) => table.variations.as_deref(),
+        }
+    }
 }
 
 impl<T: lookup::Type> Table<T> {
@@ -24,9 +107,9 @@ impl<T: lookup::Type> Table<T> {
     /// those of the required features, those referred to by no feature, which might be used via
     /// feature variations, and those referred to by any of these lookups, recursively.
     pub fn lookup_indices(&self, tags: &BTreeSet<truetype::Tag>) -> BTreeSet<u16> {
-        let count = self.lookups.records.len();
+        let count = self.lookups().records.len();
         let mut required = BTreeSet::new();
-        for header in self.scripts.headers.iter() {
+        for header in self.scripts().headers.iter() {
             let record = &header.record;
             for language in record
                 .default_language
@@ -41,7 +124,7 @@ impl<T: lookup::Type> Table<T> {
         }
         let mut referred = BTreeSet::new();
         let mut values = BTreeSet::new();
-        for (index, header) in self.features.headers.iter().enumerate() {
+        for (index, header) in self.features().headers.iter().enumerate() {
             let record = &header.record;
             referred.extend(record.lookup_indices.iter().copied());
             if tags.contains(&header.tag) || required.contains(&index) {
@@ -55,7 +138,7 @@ impl<T: lookup::Type> Table<T> {
         );
         let mut queue = values.iter().copied().collect::<Vec<_>>();
         while let Some(index) = queue.pop() {
-            if let Some(record) = self.lookups.records.get(index as usize) {
+            if let Some(record) = self.lookups().records.get(index as usize) {
                 for table in record.tables.iter() {
                     for index in table.lookup_indices() {
                         if values.insert(index) {
@@ -74,32 +157,31 @@ impl<U: crate::graph::Read<u16>> crate::graph::Read for Table<U> {
     fn read<T: crate::tape::Read>(tape: &mut T, base: u64, _: ()) -> Result<Self> {
         let major_version = tape.take()?;
         let minor_version = tape.take()?;
-        match (major_version, minor_version) {
-            (1, 0) | (1, 1) => {}
-            value => raise!("found an unknown version of the directory table {value:?}"),
-        }
         let scripts = take(tape, base)?;
         let features: Offset16<feature::Records> = take(tape, base)?;
         let lookups = take(tape, base)?;
-        // The feature variations are read given the tags of the features, which the features
-        // they substitute are read given.
-        let variations = if minor_version >= 1 {
-            let tags = features
-                .headers
-                .iter()
-                .map(|header| header.tag)
-                .collect::<Vec<_>>();
-            crate::graph::Read::read(tape, base, &tags[..])?
-        } else {
-            None
-        };
-        Ok(Self {
-            major_version,
-            minor_version,
-            scripts,
-            features,
-            lookups,
-            variations,
+        Ok(match (major_version, minor_version) {
+            (1, 0) => Self::Version1_0(Version1_0 {
+                major_version,
+                minor_version,
+                scripts,
+                features,
+                lookups,
+            }),
+            (1, 1) => {
+                // The feature variations are read given the tags of the features, which the
+                // features they substitute are read given.
+                let variations = crate::graph::Read::read(tape, base, &tags(&features)[..])?;
+                Self::Version1_1(Version1_1 {
+                    major_version,
+                    minor_version,
+                    scripts,
+                    features,
+                    lookups,
+                    variations,
+                })
+            }
+            value => raise!("found an unknown version of the directory table {value:?}"),
         })
     }
 }
@@ -114,23 +196,24 @@ impl<U: crate::graph::Read<u16>> crate::value::Read for Table<U> {
 
 impl<U: crate::graph::Write> crate::graph::Write for Table<U> {
     fn write(&self, graph: &mut crate::graph::Graph, _: ()) -> Result<()> {
-        // The feature variations are written given the tags of the features if the version
-        // requires.
-        graph.give(&self.major_version)?;
-        graph.give(&self.minor_version)?;
-        graph.put(&self.scripts)?;
-        graph.put(&self.features)?;
-        graph.put(&self.lookups)?;
-        if self.minor_version >= 1 {
-            let tags = self
-                .features
-                .headers
-                .iter()
-                .map(|header| header.tag)
-                .collect::<Vec<_>>();
-            graph.put_given(&self.variations, &tags[..])?;
+        match self {
+            Self::Version1_0(table) => {
+                graph.give(&table.major_version)?;
+                graph.give(&table.minor_version)?;
+                graph.put(&table.scripts)?;
+                graph.put(&table.features)?;
+                graph.put(&table.lookups)
+            }
+            Self::Version1_1(table) => {
+                // The feature variations are written given the tags of the features.
+                graph.give(&table.major_version)?;
+                graph.give(&table.minor_version)?;
+                graph.put(&table.scripts)?;
+                graph.put(&table.features)?;
+                graph.put(&table.lookups)?;
+                graph.put_given(&table.variations, &tags(&table.features)[..])
+            }
         }
-        Ok(())
     }
 }
 
@@ -139,6 +222,10 @@ impl<U: crate::graph::Write> crate::value::Write for Table<U> {
     fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
         tape.give_bytes(&crate::graph::Write::to_bytes(self, ())?)
     }
+}
+
+fn tags(features: &feature::Records) -> Vec<truetype::Tag> {
+    features.headers.iter().map(|header| header.tag).collect()
 }
 
 // Read an offset to a list, which is required unless incomplete directories are to be ignored, in

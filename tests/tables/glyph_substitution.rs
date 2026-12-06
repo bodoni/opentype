@@ -12,7 +12,7 @@ mod adobe_vf_prototype {
         assert_eq!(table.closure_given(&[5].into(), &tags), [5, 312].into());
         assert_eq!(table.closure_given(&[9].into(), &tags), [9].into());
         let tags = table
-            .features
+            .features()
             .headers
             .iter()
             .map(|header| header.tag)
@@ -76,7 +76,8 @@ mod londrina_solid {
     #[test]
     #[cfg_attr(not(feature = "ignore-incomplete-directories"), should_panic)]
     fn scripts() {
-        let GlyphSubstitution { scripts, .. } = ok!(Read::read(&mut setup!(LondrinaSolid, "GSUB")));
+        let table: GlyphSubstitution = ok!(Read::read(&mut setup!(LondrinaSolid, "GSUB")));
+        let scripts = table.scripts();
         assert!(scripts.headers.is_empty());
     }
 }
@@ -120,8 +121,8 @@ mod source_serif {
 
     #[test]
     fn features() {
-        let GlyphSubstitution { features, .. } =
-            ok!(Read::read(&mut setup!(SourceSerifPro, "GSUB")));
+        let table: GlyphSubstitution = ok!(Read::read(&mut setup!(SourceSerifPro, "GSUB")));
+        let features = table.features();
         let tags = features
             .headers
             .iter()
@@ -190,7 +191,7 @@ mod source_serif {
             table.lookup_indices(&tags).into_iter().collect::<Vec<_>>()
         };
         let all = table
-            .features
+            .features()
             .headers
             .iter()
             .map(|header| header.tag)
@@ -204,8 +205,8 @@ mod source_serif {
 
     #[test]
     fn lookups() {
-        let GlyphSubstitution { lookups, .. } =
-            ok!(Read::read(&mut setup!(SourceSerifPro, "GSUB")));
+        let table: GlyphSubstitution = ok!(Read::read(&mut setup!(SourceSerifPro, "GSUB")));
+        let lookups = table.lookups();
         let types = lookups
             .records
             .iter()
@@ -239,8 +240,8 @@ mod source_serif {
 
     #[test]
     fn scripts() {
-        let GlyphSubstitution { scripts, .. } =
-            ok!(Read::read(&mut setup!(SourceSerifPro, "GSUB")));
+        let table: GlyphSubstitution = ok!(Read::read(&mut setup!(SourceSerifPro, "GSUB")));
+        let scripts = table.scripts();
         let tags = scripts
             .headers
             .iter()

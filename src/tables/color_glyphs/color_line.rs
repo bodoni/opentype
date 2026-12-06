@@ -66,7 +66,10 @@ impl crate::value::Write for Record {
     fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
         // The count is computed.
         tape.give(&self.extend)?;
-        tape.give(&crate::offset::narrow(self.stops.len())?)?;
+        match u16::try_from(self.stops.len()) {
+            Ok(count) => tape.give(&count)?,
+            _ => raise!("found too many color stops"),
+        }
         for stop in self.stops.iter() {
             tape.give(&stop.position)?;
             tape.give(&stop.palette_index)?;

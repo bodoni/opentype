@@ -1,71 +1,49 @@
 //! Rules.
 
+use bytewise::offset::Offset16;
 use truetype::GlyphID;
 
-use crate::Result;
 use crate::layout::context::action;
 
 table! {
     /// A sequence rule.
     pub struct Record { // SequenceRule
-        glyph_count: u16,  // glyphCount
-        action_count: u16, // seqLookupCount
-
-        glyph_ids: Vec<GlyphID> |this, tape| { // inputSequence
-            if this.glyph_count == 0 {
-                raise!("found a malformed sequence rule");
-            }
-            tape.take_given(this.glyph_count as usize - 1)
-        },
-
+        glyph_count: u16,             // glyphCount
+        action_count: u16,            // seqLookupCount
+        #[count(glyph_count - 1)]
+        glyph_ids: Vec<GlyphID>,      // inputSequence
         #[count(action_count)]
         actions: Vec<action::Record>, // seqLookupRecords
     }
 }
 
 table! {
-    @read
     /// Sequence rules.
     pub struct Records { // SequenceRuleSet
-        count: u16,        // seqRuleCount
+        count: u16,                     // seqRuleCount
         #[count(count)]
-        offsets: Vec<u16>, // seqRuleOffsets
-
-        records: Vec<Record> |this, tape, position| {
-            this.offsets.iter().map(|offset| tape.jump_take(position, *offset)).collect()
-        },
+        records: Vec<Offset16<Record>>, // seqRuleOffsets
     }
 }
 
 table! {
     /// A class sequence rule.
     pub struct ClassRecord { // ClassSequenceRule
-        glyph_count: u16,  // glyphCount
-        action_count: u16, // seqLookupCount
-
-        indices: Vec<u16> |this, tape| { // inputSequence
-            if this.glyph_count == 0 {
-                raise!("found a malformed class sequence rule");
-            }
-            tape.take_given(this.glyph_count as usize - 1)
-        },
-
+        glyph_count: u16,             // glyphCount
+        action_count: u16,            // seqLookupCount
+        #[count(glyph_count - 1)]
+        indices: Vec<u16>,            // inputSequence
         #[count(action_count)]
         actions: Vec<action::Record>, // seqLookupRecords
     }
 }
 
 table! {
-    @read
     /// Class sequence rules.
     pub struct ClassRecords { // ClassSequenceRuleSet
-        count: u16,        // classSeqRuleCount
+        count: u16,                          // classSeqRuleCount
         #[count(count)]
-        offsets: Vec<u16>, // classSeqRuleOffsets
-
-        records: Vec<ClassRecord> |this, tape, position| {
-            this.offsets.iter().map(|offset| tape.jump_take(position, *offset)).collect()
-        },
+        records: Vec<Offset16<ClassRecord>>, // classSeqRuleOffsets
     }
 }
 
@@ -76,52 +54,35 @@ table! {
         #[count(backward_glyph_count)]
         backward_glyph_ids: Vec<GlyphID>, // backtrackSequence
         glyph_count: u16,                 // inputGlyphCount
-
-        glyph_ids: Vec<GlyphID> |this, tape| { // inputSequence
-            if this.glyph_count == 0 {
-                raise!("found a malformed chained sequence rule");
-            }
-            tape.take_given(this.glyph_count as usize - 1)
-        },
-
-        forward_glyph_count: u16,        // lookaheadGlyphCount
+        #[count(glyph_count - 1)]
+        glyph_ids: Vec<GlyphID>,          // inputSequence
+        forward_glyph_count: u16,         // lookaheadGlyphCount
         #[count(forward_glyph_count)]
-        forward_glyph_ids: Vec<GlyphID>, // lookaheadSequence
-        action_count: u16,               // seqLookupCount
+        forward_glyph_ids: Vec<GlyphID>,  // lookaheadSequence
+        action_count: u16,                // seqLookupCount
         #[count(action_count)]
-        actions: Vec<action::Record>,    // seqLookupRecords
+        actions: Vec<action::Record>,     // seqLookupRecords
     }
 }
 
 table! {
-    @read
     /// Chained sequence rules.
     pub struct ChainedRecords { // ChainedSequenceRuleSet
-        count: u16,        // chainedSeqRuleCount
+        count: u16,                            // chainedSeqRuleCount
         #[count(count)]
-        offsets: Vec<u16>, // chainedSeqRuleOffsets
-
-        records: Vec<ChainedRecord> |this, tape, position| {
-            this.offsets.iter().map(|offset| tape.jump_take(position, *offset)).collect()
-        },
+        records: Vec<Offset16<ChainedRecord>>, // chainedSeqRuleOffsets
     }
 }
 
 table! {
     /// A chained class sequence rule.
     pub struct ChainedClassRecord { // ChainedClassSequenceRule
-        backward_glyph_count: u16,  // backtrackGlyphCount
+        backward_glyph_count: u16,    // backtrackGlyphCount
         #[count(backward_glyph_count)]
-        backward_indices: Vec<u16>, // backtrackSequence
-        glyph_count: u16,           // inputGlyphCount
-
-        indices: Vec<u16> |this, tape| { // inputSequence
-            if this.glyph_count == 0 {
-                raise!("found a malformed chained class sequence rule");
-            }
-            tape.take_given(this.glyph_count as usize - 1)
-        },
-
+        backward_indices: Vec<u16>,   // backtrackSequence
+        glyph_count: u16,             // inputGlyphCount
+        #[count(glyph_count - 1)]
+        indices: Vec<u16>,            // inputSequence
         forward_glyph_count: u16,     // lookaheadGlyphCount
         #[count(forward_glyph_count)]
         forward_indices: Vec<u16>,    // lookaheadSequence
@@ -132,43 +93,10 @@ table! {
 }
 
 table! {
-    @read
     /// Chained class sequence rules.
     pub struct ChainedClassRecords { // ChainedClassSequenceRuleSet
-        count: u16,        // chainedClassSeqRuleCount
+        count: u16,                                 // chainedClassSeqRuleCount
         #[count(count)]
-        offsets: Vec<u16>, // chainedClassSeqRuleOffsets
-
-        records: Vec<ChainedClassRecord> |this, tape, position| {
-            this.offsets.iter().map(|offset| tape.jump_take(position, *offset)).collect()
-        },
-    }
-}
-
-impl crate::value::Write for Records {
-    #[inline]
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        crate::offset::list(tape, &self.records.iter().map(Some).collect::<Vec<_>>())
-    }
-}
-
-impl crate::value::Write for ClassRecords {
-    #[inline]
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        crate::offset::list(tape, &self.records.iter().map(Some).collect::<Vec<_>>())
-    }
-}
-
-impl crate::value::Write for ChainedRecords {
-    #[inline]
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        crate::offset::list(tape, &self.records.iter().map(Some).collect::<Vec<_>>())
-    }
-}
-
-impl crate::value::Write for ChainedClassRecords {
-    #[inline]
-    fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        crate::offset::list(tape, &self.records.iter().map(Some).collect::<Vec<_>>())
+        records: Vec<Offset16<ChainedClassRecord>>, // chainedClassSeqRuleOffsets
     }
 }

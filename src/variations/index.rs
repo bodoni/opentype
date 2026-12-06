@@ -66,7 +66,10 @@ impl crate::value::Write for Map {
         tape.give(&self.format)?;
         tape.give(&self.entry_format)?;
         match self.format {
-            0 => tape.give(&crate::offset::narrow(self.count as usize)?)?,
+            0 => match u16::try_from(self.count) {
+                Ok(count) => tape.give(&count)?,
+                _ => raise!("found too many entries in a delta-set index map"),
+            },
             _ => tape.give(&self.count)?,
         }
         tape.give_bytes(&self.data)

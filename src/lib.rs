@@ -44,7 +44,6 @@ pub mod variations;
 
 mod file;
 mod font;
-mod offset;
 mod table;
 
 pub use bytewise::{Error, Result, graph, tape, value, walue};

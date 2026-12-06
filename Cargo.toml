@@ -26,6 +26,6 @@ ignore-incomplete-marks = []
 ignore-invalid-checksums = []
 
 [dependencies]
-postscript = "0.24"
-truetype = "0.53"
+postscript = "0.25"
+truetype = "0.54"
 bytewise = "0.8.1"

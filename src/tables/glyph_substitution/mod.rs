@@ -181,6 +181,21 @@ impl crate::layout::lookup::Type for Type {
     }
 }
 
+impl crate::layout::mapping::Remap for Type {
+    fn remap(&mut self, mapping: &crate::layout::mapping::Mapping) -> bool {
+        match self {
+            Self::SingleSubstitution(table) => table.remap(mapping),
+            Self::MultipleSubstitution(table) => table.remap(mapping),
+            Self::AlternateSubstitution(table) => table.remap(mapping),
+            Self::LigatureSubstitution(table) => table.remap(mapping),
+            Self::ContextualSubstitution(table) => table.remap(mapping),
+            Self::ChainedContextualSubstitution(table) => table.remap(mapping),
+            Self::ExtensionSubstitution(table) => table.remap(mapping),
+            Self::ReverseChainedContextualSubstitution(table) => table.remap(mapping),
+        }
+    }
+}
+
 impl Default for Type {
     #[inline]
     fn default() -> Self {

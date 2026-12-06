@@ -8,6 +8,7 @@ mod tests;
 use truetype::GlyphID;
 
 use crate::Result;
+use crate::layout::mapping::{Mapping, Remap, count};
 
 /// A glyph class.
 #[derive(Clone, Debug)]
@@ -40,6 +41,28 @@ table! {
 }
 
 impl Record {
+    /// Create an instance given glyphs in increasing order with their classes other than zero,
+    /// in the more compact format.
+    pub fn from_classes<T: IntoIterator<Item = (GlyphID, u16)>>(classes: T) -> Self {
+        let mut ranges: Vec<range::Record> = vec![];
+        for (glyph_id, index) in classes {
+            match ranges.last_mut() {
+                Some(record)
+                    if record.index == index
+                        && record.end_glyph_id.checked_add(1) == Some(glyph_id) =>
+                {
+                    record.end_glyph_id = glyph_id;
+                }
+                _ => ranges.push(range::Record {
+                    start_glyph_id: glyph_id,
+                    end_glyph_id: glyph_id,
+                    index,
+                }),
+            }
+        }
+        Self::from_ranges(ranges)
+    }
+
     /// Return the class of a glyph.
     ///
     /// Glyphs that are not assigned explicitly belong to class zero.
@@ -83,6 +106,39 @@ impl Record {
     }
 }
 
+impl Record {
+    // Create an instance given ranges in increasing order, in the more compact format.
+    fn from_ranges(ranges: Vec<range::Record>) -> Self {
+        let (start, span) = match (ranges.first(), ranges.last()) {
+            (Some(first), Some(last)) => (
+                first.start_glyph_id,
+                (last.end_glyph_id - first.start_glyph_id) as usize + 1,
+            ),
+            _ => (0, 0),
+        };
+        if 2 + 2 * span <= 6 * ranges.len() {
+            let mut indices = vec![0; span];
+            for record in ranges {
+                let range = (record.start_glyph_id - start) as usize
+                    ..=(record.end_glyph_id - start) as usize;
+                indices[range].fill(record.index);
+            }
+            Record::Format1(Format1 {
+                format: 1,
+                start_glyph_id: start,
+                glyph_count: count(span),
+                indices,
+            })
+        } else {
+            Record::Format2(Format2 {
+                format: 2,
+                range_count: count(ranges.len()),
+                ranges,
+            })
+        }
+    }
+}
+
 impl Default for Record {
     #[inline]
     fn default() -> Self {
@@ -106,6 +162,33 @@ impl crate::value::Write for Record {
             Record::Format1(value) => tape.give(value),
             Record::Format2(value) => tape.give(value),
         }
+    }
+}
+
+impl Remap for Record {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        // The glyphs not kept can be in any class, and hence ranges extend over them, joining
+        // the kept glyphs of the same class that follow one another.
+        let mut ranges: Vec<range::Record> = vec![];
+        let mut previous = 0;
+        for (glyph_id, other_glyph_id) in mapping.iter() {
+            let index = self.get(glyph_id);
+            if index != 0 {
+                match ranges.last_mut() {
+                    Some(record) if previous == index && record.index == index => {
+                        record.end_glyph_id = other_glyph_id;
+                    }
+                    _ => ranges.push(range::Record {
+                        start_glyph_id: other_glyph_id,
+                        end_glyph_id: other_glyph_id,
+                        index,
+                    }),
+                }
+            }
+            previous = index;
+        }
+        *self = Self::from_ranges(ranges);
+        true
     }
 }
 

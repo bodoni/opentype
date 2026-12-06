@@ -3,6 +3,7 @@
 use bytewise::offset::Offset16;
 
 use crate::Result;
+use crate::layout::mapping::{Mapping, Remap, aligned, count};
 use crate::layout::{class, coverage};
 use crate::tables::glyph_positioning::{pair, value};
 
@@ -96,6 +97,42 @@ impl crate::value::Read for Pair {
             2 => Self::Format2(tape.take()?),
             value => raise!("found an unknown format of the pair adjustment ({value})"),
         })
+    }
+}
+
+impl Remap for Single {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        match self {
+            Self::Format1(table) => table.coverage.remap(mapping),
+            Self::Format2(table) => {
+                aligned(&mut table.coverage, &mut table.values, mapping, |_| true);
+                table.value_count = count(table.values.len());
+                !table.values.is_empty()
+            }
+        }
+    }
+}
+
+impl Remap for Pair {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        match self {
+            Self::Format1(table) => {
+                aligned(
+                    &mut table.coverage,
+                    &mut table.records,
+                    mapping,
+                    |records| records.remap(mapping),
+                );
+                table.record_count = count(table.records.len());
+                !table.records.is_empty()
+            }
+            Self::Format2(table) => {
+                // The records are indexed by class and stay.
+                table.class1.remap(mapping);
+                table.class2.remap(mapping);
+                table.coverage.remap(mapping)
+            }
+        }
     }
 }
 

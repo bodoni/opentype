@@ -7,6 +7,7 @@ use bytewise::offset::{Offset16, Offset32};
 
 use crate::Result;
 use crate::layout::feature::Variations;
+use crate::layout::mapping::{Mapping, Remap, count};
 use crate::layout::{feature, lookup, script};
 
 /// A layout directory.
@@ -151,6 +152,18 @@ impl<T: lookup::Type> Table<T> {
         }
         values.retain(|index| (*index as usize) < count);
         values
+    }
+}
+
+impl<T: Remap> Remap for Table<T> {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        // Subtables are dropped when nothing remains, whereas lookups stay, even if empty, so that
+        // their indices stay too.
+        for record in self.lookups_mut().records.iter_mut() {
+            record.tables.retain_mut(|table| table.remap(mapping));
+            record.table_count = count(record.tables.len());
+        }
+        true
     }
 }
 

@@ -11,6 +11,7 @@ use bytewise::offset::{Offset16, Offset32};
 
 use crate::Result;
 use crate::layout::class;
+use crate::layout::mapping::{Mapping, Remap, aligned, count};
 use crate::variations::item::Store;
 
 /// A glyph-definition table.
@@ -116,6 +117,47 @@ impl Table {
     }
 }
 
+impl Remap for Table {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        // The mark-glyph sets stay, even if empty, since lookups refer to them by index.
+        macro_rules! remap(
+            ($table:ident) => ({
+                classes(&mut $table.glyph_class, mapping);
+                if let Some(records) = $table.attachments.as_mut() {
+                    let records = &mut **records;
+                    aligned(&mut records.coverage, &mut records.records, mapping, |_| true);
+                    records.record_count = count(records.records.len());
+                    if records.records.is_empty() {
+                        $table.attachments = None;
+                    }
+                }
+                if let Some(records) = $table.ligatures.as_mut() {
+                    let records = &mut **records;
+                    aligned(&mut records.coverage, &mut records.records, mapping, |_| true);
+                    records.record_count = count(records.records.len());
+                    if records.records.is_empty() {
+                        $table.ligatures = None;
+                    }
+                }
+                classes(&mut $table.mark_class, mapping);
+            });
+        );
+
+        match self {
+            Self::Version1_0(table) => remap!(table),
+            Self::Version1_2(table) => {
+                remap!(table);
+                marks(&mut table.marks, mapping);
+            }
+            Self::Version1_3(table) => {
+                remap!(table);
+                marks(&mut table.marks, mapping);
+            }
+        }
+        true
+    }
+}
+
 impl crate::value::Read for Table {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<u32>()? {
@@ -134,3 +176,21 @@ impl crate::value::Read for Table {
 graph! { @read Table }
 
 variants! { Table { Version1_0, Version1_2, Version1_3 } }
+
+// Remap a class definition, dropping it if no glyph is assigned explicitly.
+fn classes(value: &mut Option<Offset16<class::Record>>, mapping: &Mapping) {
+    if let Some(record) = value.as_mut() {
+        record.remap(mapping);
+        if record.iter().next().is_none() {
+            *value = None;
+        }
+    }
+}
+
+fn marks(value: &mut Option<Offset16<mark::Records>>, mapping: &Mapping) {
+    if let Some(records) = value.as_mut() {
+        for coverage in records.coverages.iter_mut() {
+            coverage.remap(mapping);
+        }
+    }
+}

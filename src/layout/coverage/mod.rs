@@ -8,6 +8,7 @@ mod tests;
 use truetype::GlyphID;
 
 use crate::Result;
+use crate::layout::mapping::{Mapping, Remap, count};
 
 /// A glyph coverage.
 #[derive(Clone, Debug)]
@@ -39,6 +40,36 @@ table! {
 }
 
 impl Record {
+    /// Create an instance given glyphs in increasing order, in the more compact format.
+    pub fn from_glyph_ids(glyph_ids: &[GlyphID]) -> Self {
+        let mut ranges: Vec<range::Record> = vec![];
+        for (index, glyph_id) in glyph_ids.iter().copied().enumerate() {
+            match ranges.last_mut() {
+                Some(record) if record.end_glyph_id.checked_add(1) == Some(glyph_id) => {
+                    record.end_glyph_id = glyph_id;
+                }
+                _ => ranges.push(range::Record {
+                    start_glyph_id: glyph_id,
+                    end_glyph_id: glyph_id,
+                    index: count(index),
+                }),
+            }
+        }
+        if 6 * ranges.len() < 2 * glyph_ids.len() {
+            Record::Format2(Format2 {
+                format: 2,
+                range_count: count(ranges.len()),
+                ranges,
+            })
+        } else {
+            Record::Format1(Format1 {
+                format: 1,
+                glyph_count: count(glyph_ids.len()),
+                glyph_ids: glyph_ids.to_vec(),
+            })
+        }
+    }
+
     /// Return the coverage index of a glyph.
     pub fn get(&self, glyph_id: GlyphID) -> Option<u16> {
         match self {
@@ -81,6 +112,22 @@ impl Record {
     }
 }
 
+impl Record {
+    // Remap the glyphs and return the original coverage indices of the glyphs kept, in order.
+    pub(crate) fn remap_indices(&mut self, mapping: &Mapping) -> Vec<usize> {
+        let (glyph_ids, indices): (Vec<_>, Vec<_>) = self
+            .iter()
+            .filter_map(|(glyph_id, index)| {
+                mapping
+                    .get(glyph_id)
+                    .map(|glyph_id| (glyph_id, index as usize))
+            })
+            .unzip();
+        *self = Self::from_glyph_ids(&glyph_ids);
+        indices
+    }
+}
+
 impl Default for Record {
     #[inline]
     fn default() -> Self {
@@ -104,6 +151,13 @@ impl crate::value::Write for Record {
             Record::Format1(value) => tape.give(value),
             Record::Format2(value) => tape.give(value),
         }
+    }
+}
+
+impl Remap for Record {
+    #[inline]
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        !self.remap_indices(mapping).is_empty()
     }
 }
 

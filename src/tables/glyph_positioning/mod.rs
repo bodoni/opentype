@@ -66,6 +66,22 @@ impl crate::layout::lookup::Type for Type {
     }
 }
 
+impl crate::layout::mapping::Remap for Type {
+    fn remap(&mut self, mapping: &crate::layout::mapping::Mapping) -> bool {
+        match self {
+            Self::SingleAdjustment(table) => table.remap(mapping),
+            Self::PairAdjustment(table) => table.remap(mapping),
+            Self::CursiveAttachment(table) => table.remap(mapping),
+            Self::MarkToBaseAttachment(table) => table.remap(mapping),
+            Self::MarkToLigatureAttachment(table) => table.remap(mapping),
+            Self::MarkToMarkAttachment(table) => table.remap(mapping),
+            Self::ContextualPositioning(table) => table.remap(mapping),
+            Self::ChainedContextualPositioning(table) => table.remap(mapping),
+            Self::ExtensionPositioning(table) => table.remap(mapping),
+        }
+    }
+}
+
 impl Default for Type {
     #[inline]
     fn default() -> Self {

@@ -4,6 +4,7 @@ use bytewise::offset::Offset16;
 use truetype::GlyphID;
 
 use crate::layout::context::action;
+use crate::layout::mapping::{Mapping, Remap, count};
 
 table! {
     /// A sequence rule.
@@ -98,5 +99,53 @@ table! {
         record_count: u16,                          // chainedClassSeqRuleCount
         #[count(record_count)]
         records: Vec<Offset16<ChainedClassRecord>>, // chainedClassSeqRuleOffsets
+    }
+}
+
+impl Remap for Record {
+    #[inline]
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        // The rule is dropped if any of its glyphs is dropped.
+        sequence(&mut self.glyph_ids, mapping)
+    }
+}
+
+impl Remap for Records {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        self.records.retain_mut(|record| record.remap(mapping));
+        self.record_count = count(self.records.len());
+        !self.records.is_empty()
+    }
+}
+
+impl Remap for ChainedRecord {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        // The rule is dropped if any of its glyphs is dropped.
+        sequence(&mut self.backward_glyph_ids, mapping)
+            && sequence(&mut self.glyph_ids, mapping)
+            && sequence(&mut self.forward_glyph_ids, mapping)
+    }
+}
+
+impl Remap for ChainedRecords {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        self.records.retain_mut(|record| record.remap(mapping));
+        self.record_count = count(self.records.len());
+        !self.records.is_empty()
+    }
+}
+
+// Remap a sequence of glyphs unless any of them is dropped.
+fn sequence(glyph_ids: &mut Vec<GlyphID>, mapping: &Mapping) -> bool {
+    match glyph_ids
+        .iter()
+        .map(|glyph_id| mapping.get(*glyph_id))
+        .collect::<Option<Vec<_>>>()
+    {
+        Some(values) => {
+            *glyph_ids = values;
+            true
+        }
+        _ => false,
     }
 }

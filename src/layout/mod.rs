@@ -10,6 +10,7 @@ pub mod directory;
 pub mod feature;
 pub mod language;
 pub mod lookup;
+pub mod mapping;
 pub mod script;
 
 pub use class::Record as Class;

@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use bytewise::offset::Offset16;
 
 use crate::Result;
+use crate::layout::mapping::{Mapping, Remap, aligned, count};
 use crate::layout::{class, coverage};
 
 /// A contextual lookup.
@@ -164,6 +165,56 @@ impl ChainedRecord {
     }
 }
 
+impl Remap for Record {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        match self {
+            Self::Format1(table) => {
+                aligned(&mut table.coverage, &mut table.rules, mapping, |rules| {
+                    rules.remap(mapping)
+                });
+                table.rule_count = count(table.rules.len());
+                !table.rules.is_empty()
+            }
+            Self::Format2(table) => {
+                // The rules are indexed by class and stay.
+                table.class.remap(mapping);
+                table.coverage.remap(mapping)
+            }
+            Self::Format3(table) => coverages(&mut table.coverages, mapping),
+        }
+    }
+}
+
+impl Remap for ChainedRecord {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        match self {
+            Self::Format1(table) => {
+                aligned(&mut table.coverage, &mut table.rules, mapping, |rules| {
+                    rules.remap(mapping)
+                });
+                table.rule_count = count(table.rules.len());
+                !table.rules.is_empty()
+            }
+            Self::Format2(table) => {
+                // The rules are indexed by class and stay.
+                for class in [&mut table.backward_class, &mut table.forward_class]
+                    .into_iter()
+                    .flatten()
+                {
+                    class.remap(mapping);
+                }
+                table.class.remap(mapping);
+                table.coverage.remap(mapping)
+            }
+            Self::Format3(table) => {
+                coverages(&mut table.backward_coverages, mapping)
+                    & coverages(&mut table.coverages, mapping)
+                    & coverages(&mut table.forward_coverages, mapping)
+            }
+        }
+    }
+}
+
 impl crate::value::Read for Record {
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(match tape.peek::<u16>()? {
@@ -193,3 +244,10 @@ graph! { @read Record, ChainedRecord }
 variants! { Record { Format1, Format2, Format3 } }
 
 variants! { ChainedRecord { Format1, Format2, Format3 } }
+
+// Remap coverages, and return whether none of them becomes empty.
+fn coverages(values: &mut [Offset16<coverage::Record>], mapping: &Mapping) -> bool {
+    values
+        .iter_mut()
+        .fold(true, |result, value| value.remap(mapping) & result)
+}

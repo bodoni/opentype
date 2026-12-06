@@ -42,8 +42,8 @@ table! {
     pub struct Multiple { // MultipleSubstFormat1
         format: u16 = 1,                          // substFormat
         coverage: Offset16<coverage::Record>,     // coverageOffset
-        record_count: u16,                        // sequenceCount
-        #[count(record_count)]
+        count: u16,                               // sequenceCount
+        #[count(count)]
         records: Vec<Offset16<sequence::Record>>, // sequenceOffsets
     }
 }
@@ -53,8 +53,8 @@ table! {
     pub struct Alternate { // AlternateSubstFormat1
         format: u16 = 1,                           // substFormat
         coverage: Offset16<coverage::Record>,      // coverageOffset
-        record_count: u16,                         // alternateSetCount
-        #[count(record_count)]
+        count: u16,                                // alternateSetCount
+        #[count(count)]
         records: Vec<Offset16<alternate::Record>>, // alternateSetOffsets
     }
 }
@@ -64,8 +64,8 @@ table! {
     pub struct Ligature { // LigatureSubstFormat1
         format: u16 = 1,                           // substFormat
         coverage: Offset16<coverage::Record>,      // coverageOffset
-        record_count: u16,                         // ligatureSetCount
-        #[count(record_count)]
+        count: u16,                                // ligatureSetCount
+        #[count(count)]
         records: Vec<Offset16<ligature::Records>>, // ligatureSetOffsets
     }
 }

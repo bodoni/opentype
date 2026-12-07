@@ -30,7 +30,7 @@ fn color_glyphs() {
         let Some(table) = take::<ColorGlyphs>(&path) else {
             continue;
         };
-        let Some(glyph_ids) = request(&path, (0x20..0x7F).chain(0x1F600..0x1F650)) else {
+        let Some(glyph_ids) = request(&path, (0x20..0x7f).chain(0x1f600..0x1f650)) else {
             continue;
         };
         let closure = table.closure(&glyph_ids);
@@ -437,7 +437,7 @@ fn requests() -> Vec<(PathBuf, BTreeSet<GlyphID>)> {
     fixtures()
         .into_iter()
         .filter_map(|path| {
-            let glyph_ids = request(&path, 0x20..0x7F)?;
+            let glyph_ids = request(&path, 0x20..0x7f)?;
             Some((path, glyph_ids))
         })
         .collect()

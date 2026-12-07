@@ -34,7 +34,7 @@ table! {
 }
 
 /// The index of a delta set referring to no variation.
-pub const NO_VARIATION: (u16, u16) = (0xFFFF, 0xFFFF);
+pub const NO_VARIATION: (u16, u16) = (0xffff, 0xffff);
 
 impl Store {
     /// Return the record and the deltas of a delta set given its outer and inner indices.
@@ -85,7 +85,7 @@ impl Record {
     // Return the size of a delta set in bytes. The high bit of the count of word deltas indicates
     // that words are 32 bits and other deltas 16 bits long instead of 16 and 8, respectively.
     fn size(&self) -> usize {
-        let word_count = (self.short_delta_count & 0x7FFF) as usize;
+        let word_count = (self.short_delta_count & 0x7fff) as usize;
         let factor = if self.short_delta_count & 0x8000 > 0 {
             2
         } else {
@@ -114,11 +114,11 @@ mod tests {
             0, 0, 0, 16, 0, 0, 0, 38, // itemVariationDataOffsets
             // Long words: two items with one 32-bit and one 16-bit delta each.
             0, 2, 0x80, 1, 0, 2, 0, 0, 0, 1,
-            0xFF, 0xFF, 0xFF, 0xFF, 0, 1,
-            0, 0, 0, 2, 0xFF, 0xFE,
+            0xff, 0xff, 0xff, 0xff, 0, 1,
+            0, 0, 0, 2, 0xff, 0xfe,
             // Short words: one item with one 16-bit and one 8-bit delta.
             0, 1, 0, 1, 0, 2, 0, 0, 0, 1,
-            0xFF, 0xFF, 3,
+            0xff, 0xff, 3,
             // No regions.
             0, 0, 0, 0,
         ])));

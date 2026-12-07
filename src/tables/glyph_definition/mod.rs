@@ -201,7 +201,7 @@ impl crate::value::Read for Table {
             value => raise!(
                 "found an unknown version of the glyph-definition table ({}.{})",
                 value >> 16,
-                value & 0xFFFF,
+                value & 0xffff,
             ),
         })
     }

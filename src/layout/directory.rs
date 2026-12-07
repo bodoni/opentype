@@ -121,7 +121,7 @@ impl<T: lookup::Type> Table<T> {
                 .map(|language| &**language)
                 .chain(record.language_headers.iter().map(|header| &*header.record))
             {
-                if language.required_feature_index != 0xFFFF {
+                if language.required_feature_index != 0xffff {
                     required.insert(language.required_feature_index as usize);
                 }
             }

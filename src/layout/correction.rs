@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn device() {
         // Four deltas of four bits fill exactly one word.
-        let data = vec![0, 12, 0, 15, 0, 2, 0x12, 0x34, 0xFF, 0xFF];
+        let data = vec![0, 12, 0, 15, 0, 2, 0x12, 0x34, 0xff, 0xff];
         let table = ok!(Device::read(&mut Cursor::new(&data)));
         assert_eq!(table.deltas, [0x1234]);
         assert_eq!(ok!(table.to_bytes()), &data[..8]);

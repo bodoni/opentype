@@ -291,7 +291,7 @@ fn version1() {
     assert!(table.clips.is_none());
     assert_eq!(
         table.paints.keys().copied().collect::<Vec<_>>(),
-        [50, 56, 64]
+        [50, 56, 64],
     );
     match ok!(table.paints.get(&50)) {
         paint::Record::Glyph(paint) => {

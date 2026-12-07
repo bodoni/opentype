@@ -91,7 +91,7 @@ fn color_glyphs() {
                 assert_eq!(
                     clip(&other, other_glyph_id),
                     clip(&table, glyph_id),
-                    "{path:?}"
+                    "{path:?}",
                 );
             }
         }
@@ -225,7 +225,7 @@ fn variations() {
             assert_eq!(
                 deltas(&mut definition, &mut positioning),
                 before,
-                "{path:?}"
+                "{path:?}",
             );
             assert!(store(&definition).len() <= size, "{path:?}");
             round_trip(&definition, &definition.clone());

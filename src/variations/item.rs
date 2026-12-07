@@ -4,6 +4,9 @@ use bytewise::offset::Offset32;
 
 use crate::variations::region;
 
+/// The index of a delta set referring to no variation.
+pub const NO_VARIATION: (u16, u16) = (0xffff, 0xffff);
+
 table! {
     /// An item variation store.
     pub struct Store { // ItemVariationStore
@@ -29,9 +32,6 @@ table! {
         },
     }
 }
-
-/// The index of a delta set referring to no variation.
-pub const NO_VARIATION: (u16, u16) = (0xffff, 0xffff);
 
 impl Store {
     /// Return the record and the deltas of a delta set given its outer and inner indices.

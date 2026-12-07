@@ -34,7 +34,7 @@ use crate::variations::item::Store;
 /// paint is at the offset of its parent plus the offset the parent gives.
 #[derive(Clone, Debug)]
 pub struct Table {
-    pub header: Header,
+    pub header: Header,                             // COLR header
     pub glyphs: Vec<glyph::Record>,                 // baseGlyphRecords
     pub layers: Vec<layer::Record>,                 // layerRecords
     pub glyph_paints: Option<glyph_paint::Records>, // BaseGlyphList

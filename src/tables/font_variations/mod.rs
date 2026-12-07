@@ -11,7 +11,7 @@ table! {
     @define
     /// A font-variations table.
     pub struct Table {
-        header: Header,
+        header: Header,                          // Font variations header
         axis_records: Vec<axis::Record>,         // axes
         instance_records: Vec<instance::Record>, // instances
     }

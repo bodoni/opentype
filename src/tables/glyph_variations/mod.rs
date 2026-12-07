@@ -12,7 +12,7 @@ table! {
     @define
     /// A glyph-variations table.
     pub struct Table {
-        header: Header,
+        header: Header,                    // 'gvar' header
         shared_tuples: Vec<tuple::Record>, // sharedTuples
         data: Vec<Vec<u8>>,                // glyphVariationData
     }

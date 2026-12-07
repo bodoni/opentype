@@ -139,7 +139,7 @@ impl Table {
         let Some(store) = table.variations.as_mut() else {
             return;
         };
-        let mapping = store.retain(&indices);
+        let mapping = store.prune(&indices);
         visit(&mut table.ligatures, &mut positioning, &mut |record| {
             if let correction::Record::Variation(value) = record
                 && let Some((outer, inner)) = mapping.get(&(value.outer_index, value.inner_index))

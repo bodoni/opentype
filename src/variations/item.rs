@@ -53,7 +53,7 @@ impl Store {
     ///
     /// Records left with no delta sets are dropped. The index referring to no variation maps to
     /// itself.
-    pub fn retain(&mut self, indices: &BTreeSet<(u16, u16)>) -> BTreeMap<(u16, u16), (u16, u16)> {
+    pub fn prune(&mut self, indices: &BTreeSet<(u16, u16)>) -> BTreeMap<(u16, u16), (u16, u16)> {
         let mut mapping = BTreeMap::from([(NO_VARIATION, NO_VARIATION)]);
         let mut records = Vec::with_capacity(self.records.len());
         for (outer, mut record) in std::mem::take(&mut self.records).into_iter().enumerate() {
@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     #[rustfmt::skip]
-    fn retain() {
+    fn prune() {
         let table = ok!(Store::read(&mut Cursor::new(vec![
             0, 1, // format
             0, 0, 0, 48, // offsetToVariationRegionList
@@ -149,7 +149,7 @@ mod tests {
         ])));
 
         let mut other = table.clone();
-        let mapping = other.retain(&[(0, 2), (1, 0), (0, 0)].into());
+        let mapping = other.prune(&[(0, 2), (1, 0), (0, 0)].into());
         assert_eq!(mapping[&(0, 0)], (0, 0));
         assert_eq!(mapping[&(0, 2)], (0, 1));
         assert_eq!(mapping[&(1, 0)], (1, 0));
@@ -158,7 +158,7 @@ mod tests {
         assert_eq!(other.get(0, 1).map(|(_, deltas)| deltas), Some(&[0, 5, 6][..]));
 
         let mut other = table.clone();
-        let mapping = other.retain(&[(1, 0)].into());
+        let mapping = other.prune(&[(1, 0)].into());
         assert_eq!(mapping[&(1, 0)], (0, 0));
         assert_eq!(other.records.len(), 1);
         assert_eq!(other.get(0, 0).map(|(_, deltas)| deltas), Some(&[0, 7, 8][..]));

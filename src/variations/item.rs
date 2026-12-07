@@ -1,10 +1,7 @@
 //! The item variation store.
 
-use std::collections::{BTreeMap, BTreeSet};
-
 use bytewise::offset::Offset32;
 
-use crate::layout::mapping::count;
 use crate::variations::region;
 
 table! {
@@ -47,44 +44,12 @@ impl Store {
             .get(start..start + size)
             .map(|deltas| (&**record, deltas))
     }
-
-    /// Keep only the delta sets with the given outer and inner indices, and return a mapping from
-    /// their original indices to the new ones.
-    ///
-    /// Records left with no delta sets are dropped. The index referring to no variation maps to
-    /// itself.
-    pub fn prune(&mut self, indices: &BTreeSet<(u16, u16)>) -> BTreeMap<(u16, u16), (u16, u16)> {
-        let mut mapping = BTreeMap::from([(NO_VARIATION, NO_VARIATION)]);
-        let mut records = Vec::with_capacity(self.records.len());
-        for (outer, mut record) in std::mem::take(&mut self.records).into_iter().enumerate() {
-            let size = record.size();
-            let mut deltas = vec![];
-            let mut inner_count = 0;
-            for (outer, inner) in indices.range((outer as u16, 0)..=(outer as u16, u16::MAX)) {
-                let start = *inner as usize * size;
-                let Some(value) = record.deltas.get(start..start + size) else {
-                    continue;
-                };
-                deltas.extend_from_slice(value);
-                mapping.insert((*outer, *inner), (records.len() as u16, inner_count));
-                inner_count += 1;
-            }
-            if inner_count > 0 {
-                record.item_count = inner_count;
-                record.deltas = deltas;
-                records.push(record);
-            }
-        }
-        self.record_count = count(records.len());
-        self.records = records;
-        mapping
-    }
 }
 
 impl Record {
     // Return the size of a delta set in bytes. The high bit of the count of word deltas indicates
     // that words are 32 bits and other deltas 16 bits long instead of 16 and 8, respectively.
-    fn size(&self) -> usize {
+    pub(crate) fn size(&self) -> usize {
         let word_count = (self.short_delta_count & 0x7fff) as usize;
         let factor = if self.short_delta_count & 0x8000 > 0 {
             2

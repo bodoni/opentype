@@ -7,6 +7,8 @@ pub mod ligature;
 pub mod sequence;
 pub mod substitution;
 
+mod subset;
+
 #[cfg(test)]
 mod tests;
 
@@ -178,21 +180,6 @@ impl crate::layout::lookup::Type for Type {
             table: Offset32(Box::new(table)),
         };
         (7, Self::ExtensionSubstitution(table))
-    }
-}
-
-impl truetype::glyph::Remap for Type {
-    fn remap(&mut self, mapping: &truetype::glyph::Mapping) -> bool {
-        match self {
-            Self::SingleSubstitution(table) => table.remap(mapping),
-            Self::MultipleSubstitution(table) => table.remap(mapping),
-            Self::AlternateSubstitution(table) => table.remap(mapping),
-            Self::LigatureSubstitution(table) => table.remap(mapping),
-            Self::ContextualSubstitution(table) => table.remap(mapping),
-            Self::ChainedContextualSubstitution(table) => table.remap(mapping),
-            Self::ExtensionSubstitution(table) => table.remap(mapping),
-            Self::ReverseChainedContextualSubstitution(table) => table.remap(mapping),
-        }
     }
 }
 

@@ -355,9 +355,7 @@ impl Record {
             ],
         }
     }
-}
 
-impl Record {
     // Write the paint into the current object given the objects of the paints it refers to, in the
     // order of `paint_offsets`, writing its color line or transformation as an object of its own.
     pub(crate) fn write_given(&self, graph: &mut Graph, paints: [Option<Index>; 2]) -> Result<()> {

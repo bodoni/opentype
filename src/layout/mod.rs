@@ -12,7 +12,7 @@ pub mod language;
 pub mod lookup;
 pub mod script;
 
-pub(crate) mod mapping;
+pub(crate) mod subset;
 
 pub use class::Record as Class;
 pub use context::{ChainedRecord as ChainedContext, Record as Context};

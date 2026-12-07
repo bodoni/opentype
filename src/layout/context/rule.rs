@@ -2,11 +2,8 @@
 
 use bytewise::offset::Offset16;
 use truetype::GlyphID;
-use truetype::glyph::{Mapping, Remap};
 
-use crate::layout::class::Classes;
 use crate::layout::context::action;
-use crate::layout::mapping::count;
 
 table! {
     /// A sequence rule.
@@ -101,98 +98,5 @@ table! {
         record_count: u16,                          // chainedClassSeqRuleCount
         #[count(record_count)]
         records: Vec<Offset16<ChainedClassRecord>>, // chainedClassSeqRuleOffsets
-    }
-}
-
-impl Remap for Record {
-    #[inline]
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        // The rule is dropped if any of its glyphs is dropped.
-        sequence(&mut self.glyph_ids, mapping)
-    }
-}
-
-impl Remap for Records {
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        self.records.retain_mut(|record| record.remap(mapping));
-        self.record_count = count(self.records.len());
-        !self.records.is_empty()
-    }
-}
-
-impl Remap for ChainedRecord {
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        // The rule is dropped if any of its glyphs is dropped.
-        sequence(&mut self.backward_glyph_ids, mapping)
-            && sequence(&mut self.glyph_ids, mapping)
-            && sequence(&mut self.forward_glyph_ids, mapping)
-    }
-}
-
-impl Remap for ChainedRecords {
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        self.records.retain_mut(|record| record.remap(mapping));
-        self.record_count = count(self.records.len());
-        !self.records.is_empty()
-    }
-}
-
-impl ClassRecords {
-    // Renumber the classes of the rules, dropping those referring to dropped classes, and
-    // return whether any rule remains.
-    pub(crate) fn remap_classes(&mut self, classes: &Classes) -> bool {
-        self.records
-            .retain_mut(|record| renumber(&mut record.indices, classes));
-        self.record_count = count(self.records.len());
-        !self.records.is_empty()
-    }
-}
-
-impl ChainedClassRecords {
-    // Renumber the classes of the rules, dropping those referring to dropped classes, and
-    // return whether any rule remains.
-    pub(crate) fn remap_classes(
-        &mut self,
-        backward: &Classes,
-        classes: &Classes,
-        forward: &Classes,
-    ) -> bool {
-        self.records.retain_mut(|record| {
-            renumber(&mut record.backward_indices, backward)
-                && renumber(&mut record.indices, classes)
-                && renumber(&mut record.forward_indices, forward)
-        });
-        self.record_count = count(self.records.len());
-        !self.records.is_empty()
-    }
-}
-
-// Renumber classes unless any of them is dropped.
-fn renumber(indices: &mut Vec<u16>, classes: &Classes) -> bool {
-    match indices
-        .iter()
-        .map(|index| classes.get(index).copied())
-        .collect::<Option<Vec<_>>>()
-    {
-        Some(values) => {
-            *indices = values;
-            true
-        }
-        _ => false,
-    }
-}
-
-// Remap a sequence of glyphs unless any of them is dropped.
-fn sequence(glyph_ids: &mut Vec<GlyphID>, mapping: &Mapping) -> bool {
-    match glyph_ids
-        .iter()
-        .map(|glyph_id| mapping.get(*glyph_id))
-        .collect::<Option<Vec<_>>>()
-    {
-        Some(values) => {
-            *glyph_ids = values;
-            true
-        }
-        _ => false,
     }
 }

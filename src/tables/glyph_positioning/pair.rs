@@ -1,10 +1,8 @@
 //! Pairs.
 
 use truetype::GlyphID;
-use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
-use crate::layout::mapping::count;
 use crate::tables::glyph_positioning::value;
 
 table! {
@@ -70,20 +68,5 @@ impl crate::graph::Write<(u16, value::Flags, value::Flags)> for Records2 {
         (_, value1_flags, value2_flags): (u16, value::Flags, value::Flags),
     ) -> Result<()> {
         graph.put_given(&self.records, (value1_flags, value2_flags))
-    }
-}
-
-impl Remap for Records1 {
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        self.records
-            .retain_mut(|record| match mapping.get(record.glyph2_id) {
-                Some(glyph_id) => {
-                    record.glyph2_id = glyph_id;
-                    true
-                }
-                _ => false,
-            });
-        self.record_count = count(self.records.len());
-        !self.records.is_empty()
     }
 }

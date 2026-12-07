@@ -12,6 +12,8 @@ pub mod pair;
 pub mod positioning;
 pub mod value;
 
+mod subset;
+
 #[cfg(test)]
 mod tests;
 
@@ -77,22 +79,6 @@ impl crate::layout::correction::Visit for Type {
             Self::MarkToMarkAttachment(table) => table.visit(function),
             Self::ContextualPositioning(_) | Self::ChainedContextualPositioning(_) => {}
             Self::ExtensionPositioning(table) => table.visit(function),
-        }
-    }
-}
-
-impl truetype::glyph::Remap for Type {
-    fn remap(&mut self, mapping: &truetype::glyph::Mapping) -> bool {
-        match self {
-            Self::SingleAdjustment(table) => table.remap(mapping),
-            Self::PairAdjustment(table) => table.remap(mapping),
-            Self::CursiveAttachment(table) => table.remap(mapping),
-            Self::MarkToBaseAttachment(table) => table.remap(mapping),
-            Self::MarkToLigatureAttachment(table) => table.remap(mapping),
-            Self::MarkToMarkAttachment(table) => table.remap(mapping),
-            Self::ContextualPositioning(table) => table.remap(mapping),
-            Self::ChainedContextualPositioning(table) => table.remap(mapping),
-            Self::ExtensionPositioning(table) => table.remap(mapping),
         }
     }
 }

@@ -6,10 +6,9 @@ pub mod range;
 mod tests;
 
 use truetype::GlyphID;
-use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
-use crate::layout::mapping::count;
+use crate::layout::subset::count;
 
 /// A glyph coverage.
 #[derive(Clone, Debug)]
@@ -113,22 +112,6 @@ impl Record {
     }
 }
 
-impl Record {
-    // Remap the glyphs and return the original coverage indices of the glyphs kept, in order.
-    pub(crate) fn remap_indices(&mut self, mapping: &Mapping) -> Vec<usize> {
-        let (glyph_ids, indices): (Vec<_>, Vec<_>) = self
-            .iter()
-            .filter_map(|(glyph_id, index)| {
-                mapping
-                    .get(glyph_id)
-                    .map(|glyph_id| (glyph_id, index as usize))
-            })
-            .unzip();
-        *self = Self::from_glyph_ids(&glyph_ids);
-        indices
-    }
-}
-
 impl Default for Record {
     #[inline]
     fn default() -> Self {
@@ -152,13 +135,6 @@ impl crate::value::Write for Record {
             Record::Format1(value) => tape.give(value),
             Record::Format2(value) => tape.give(value),
         }
-    }
-}
-
-impl Remap for Record {
-    #[inline]
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        !self.remap_indices(mapping).is_empty()
     }
 }
 

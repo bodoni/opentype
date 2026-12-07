@@ -4,12 +4,10 @@ use std::collections::BTreeSet;
 
 use bytewise::error::Overflow;
 use bytewise::offset::{Offset16, Offset32};
-use truetype::glyph::{Mapping, Remap};
 
 use crate::Result;
 use crate::layout::correction::{self, Visit};
 use crate::layout::feature::Variations;
-use crate::layout::mapping::count;
 use crate::layout::{feature, lookup, script};
 
 /// A layout directory.
@@ -162,18 +160,6 @@ impl<T: Visit> Visit for Table<T> {
         for record in self.lookups_mut().records.iter_mut() {
             record.tables.visit(function);
         }
-    }
-}
-
-impl<T: Remap> Remap for Table<T> {
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        // Subtables are dropped when nothing remains, whereas lookups stay, even if empty, so that
-        // their indices stay too.
-        for record in self.lookups_mut().records.iter_mut() {
-            record.tables.retain_mut(|table| table.remap(mapping));
-            record.table_count = count(record.tables.len());
-        }
-        true
     }
 }
 

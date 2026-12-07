@@ -1,7 +1,6 @@
 //! Positionings.
 
 use bytewise::offset::Offset32;
-use truetype::glyph::{Mapping, Remap};
 
 use crate::layout::correction::{self, Visit};
 use crate::tables::glyph_positioning::Type;
@@ -13,13 +12,6 @@ table! {
         r#type: u16,                // extensionLookupType
         #[given(|this| this.r#type)]
         table: Offset32<Box<Type>>, // extensionOffset
-    }
-}
-
-impl Remap for Extension {
-    #[inline]
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        self.table.remap(mapping)
     }
 }
 

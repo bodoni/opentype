@@ -167,19 +167,19 @@ impl Remap for context::ChainedRecord {
     }
 }
 
-impl Remap for rule::Record {
-    #[inline]
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        // The rule is dropped if any of its glyphs is dropped.
-        sequence(&mut self.glyph_ids, mapping)
-    }
-}
-
 impl Remap for rule::Records {
     fn remap(&mut self, mapping: &Mapping) -> bool {
         self.records.retain_mut(|record| record.remap(mapping));
         self.record_count = count(self.records.len());
         !self.records.is_empty()
+    }
+}
+
+impl Remap for rule::Record {
+    #[inline]
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        // The rule is dropped if any of its glyphs is dropped.
+        sequence(&mut self.glyph_ids, mapping)
     }
 }
 
@@ -194,20 +194,20 @@ impl rule::ClassRecords {
     }
 }
 
+impl Remap for rule::ChainedRecords {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        self.records.retain_mut(|record| record.remap(mapping));
+        self.record_count = count(self.records.len());
+        !self.records.is_empty()
+    }
+}
+
 impl Remap for rule::ChainedRecord {
     fn remap(&mut self, mapping: &Mapping) -> bool {
         // The rule is dropped if any of its glyphs is dropped.
         sequence(&mut self.backward_glyph_ids, mapping)
             && sequence(&mut self.glyph_ids, mapping)
             && sequence(&mut self.forward_glyph_ids, mapping)
-    }
-}
-
-impl Remap for rule::ChainedRecords {
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        self.records.retain_mut(|record| record.remap(mapping));
-        self.record_count = count(self.records.len());
-        !self.records.is_empty()
     }
 }
 

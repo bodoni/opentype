@@ -21,7 +21,7 @@ table! {
 table! {
     /// The header of a glyph-variations table.
     #[derive(Copy)]
-    pub struct Header {
+    pub struct Header { // 'gvar' header
         major_version: u16 = 1,    // majorVersion
         minor_version: u16 = 0,    // minorVersion
         axis_count: u16,           // axisCount

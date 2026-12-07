@@ -21,7 +21,7 @@ table! {
     @read
     /// The header of a font-variations table.
     #[derive(Copy)]
-    pub struct Header {
+    pub struct Header { // Font variations header
         major_version: u16,  // majorVersion
         minor_version: u16,  // minorVersion
         axis_offset: u16,    // axesArrayOffset

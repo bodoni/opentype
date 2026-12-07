@@ -21,7 +21,8 @@ pub enum Table<T> {
 
 /// A layout directory of version 1.0.
 #[derive(Clone, Debug)]
-pub struct Version1_0<T> {
+#[rustfmt::skip]
+pub struct Version1_0<T> { // GSUBHeader, GPOSHeader
     pub major_version: u16,                    // majorVersion
     pub minor_version: u16,                    // minorVersion
     pub scripts: Offset16<script::Records>,    // scriptListOffset
@@ -31,7 +32,8 @@ pub struct Version1_0<T> {
 
 /// A layout directory of version 1.1.
 #[derive(Clone, Debug)]
-pub struct Version1_1<T> {
+#[rustfmt::skip]
+pub struct Version1_1<T> { // GSUBHeader, GPOSHeader
     pub major_version: u16,                       // majorVersion
     pub minor_version: u16,                       // minorVersion
     pub scripts: Offset16<script::Records>,       // scriptListOffset

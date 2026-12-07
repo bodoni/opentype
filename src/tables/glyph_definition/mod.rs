@@ -28,7 +28,7 @@ pub enum Table {
 
 table! {
     /// A glyph-definition table of version 1.0.
-    pub struct Version1_0 { // GDEF
+    pub struct Version1_0 { // GDEFHeader
         major_version: u16 = 1,                             // majorVersion
         minor_version: u16 = 0,                             // minorVersion
         glyph_class: Option<Offset16<class::Record>>,       // glyphClassDefOffset
@@ -40,7 +40,7 @@ table! {
 
 table! {
     /// A glyph-definition table of version 1.2.
-    pub struct Version1_2 { // GDEF
+    pub struct Version1_2 { // GDEFHeader
         major_version: u16 = 1,                             // majorVersion
         minor_version: u16 = 2,                             // minorVersion
         glyph_class: Option<Offset16<class::Record>>,       // glyphClassDefOffset
@@ -53,7 +53,7 @@ table! {
 
 table! {
     /// A glyph-definition table of version 1.3.
-    pub struct Version1_3 { // GDEF
+    pub struct Version1_3 { // GDEFHeader
         major_version: u16 = 1,                             // majorVersion
         minor_version: u16 = 3,                             // minorVersion
         glyph_class: Option<Offset16<class::Record>>,       // glyphClassDefOffset

@@ -6,15 +6,6 @@ use crate::Result;
 use crate::tables::glyph_positioning::anchor;
 
 table! {
-    @define
-    /// A mark record in format 1.
-    pub struct Record1 { // MarkRecord
-        class_id: u16,                    // markClass
-        anchor: Offset16<anchor::Record>, // markAnchorOffset
-    }
-}
-
-table! {
     /// Mark records in format 1.
     pub struct Records1 { // MarkArray
         record_count: u16,     // markCount
@@ -25,9 +16,10 @@ table! {
 
 table! {
     @define
-    /// A mark record in format 2.
-    pub struct Record2 { // Mark2
-        anchors: Vec<Option<Offset16<anchor::Record>>>, // mark2AnchorOffsets
+    /// A mark record in format 1.
+    pub struct Record1 { // MarkRecord
+        class_id: u16,                    // markClass
+        anchor: Offset16<anchor::Record>, // markAnchorOffset
     }
 }
 
@@ -39,6 +31,14 @@ table! {
         #[count(record_count)]
         #[given(|_| mark_class_count)]
         records: Vec<Record2>, // mark2Records
+    }
+}
+
+table! {
+    @define
+    /// A mark record in format 2.
+    pub struct Record2 { // Mark2
+        anchors: Vec<Option<Offset16<anchor::Record>>>, // mark2AnchorOffsets
     }
 }
 

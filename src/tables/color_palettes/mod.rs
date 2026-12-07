@@ -19,7 +19,7 @@ pub enum Table {
 table! {
     @read
     /// A color-palette table of version 0.
-    pub struct Version0 {
+    pub struct Version0 { // CPAL version 0
         version: u16 = 0,        // version
         entry_count: u16,        // numPaletteEntries
         palette_count: u16,      // numPalettes
@@ -37,7 +37,7 @@ table! {
 table! {
     @read
     /// A color-palette table of version 1.
-    pub struct Version1 {
+    pub struct Version1 { // CPAL version 1
         version: u16 = 1,          // version
         entry_count: u16,          // numPaletteEntries
         palette_count: u16,        // numPalettes

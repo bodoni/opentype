@@ -155,6 +155,14 @@ impl Remap for alternate::Record {
     }
 }
 
+impl Remap for ligature::Records {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
+        self.records.retain_mut(|record| record.remap(mapping));
+        self.record_count = count(self.records.len());
+        !self.records.is_empty()
+    }
+}
+
 impl Remap for ligature::Record {
     fn remap(&mut self, mapping: &Mapping) -> bool {
         // The ligature is dropped if it or any of its components is dropped.
@@ -175,14 +183,6 @@ impl Remap for ligature::Record {
             }
             _ => false,
         }
-    }
-}
-
-impl Remap for ligature::Records {
-    fn remap(&mut self, mapping: &Mapping) -> bool {
-        self.records.retain_mut(|record| record.remap(mapping));
-        self.record_count = count(self.records.len());
-        !self.records.is_empty()
     }
 }
 

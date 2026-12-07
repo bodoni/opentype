@@ -59,7 +59,7 @@ table! {
     @read
     /// The header of a color-glyphs table of version 0.
     #[derive(Copy)]
-    pub struct Header0 {
+    pub struct Header0 { // COLR version 0
         version: u16 = 0,  // version
         glyph_count: u16,  // numBaseGlyphRecords
         glyph_offset: u32, // baseGlyphRecordsOffset
@@ -72,7 +72,7 @@ table! {
     @read
     /// The header of a color-glyphs table of version 1.
     #[derive(Copy)]
-    pub struct Header1 {
+    pub struct Header1 { // COLR version 1
         version: u16 = 1,        // version
         glyph_count: u16,        // numBaseGlyphRecords
         glyph_offset: u32,       // baseGlyphRecordsOffset

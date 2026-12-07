@@ -19,7 +19,7 @@ pub enum Single {
 table! {
     /// A single adjustment in format 1.
     pub struct Single1 { // SinglePosFormat1
-        format: u16,                          // posFormat
+        format: u16,                          // format
         coverage: Offset16<coverage::Record>, // coverageOffset
         value_flags: value::Flags,            // valueFormat
         #[given(|this| this.value_flags)]
@@ -30,7 +30,7 @@ table! {
 table! {
     /// A single adjustment in format 2.
     pub struct Single2 { // SinglePosFormat2
-        format: u16,                          // posFormat
+        format: u16,                          // format
         coverage: Offset16<coverage::Record>, // coverageOffset
         value_flags: value::Flags,            // valueFormat
         value_count: u16,                     // valueCount
@@ -52,7 +52,7 @@ pub enum Pair {
 table! {
     /// A pair adjustment in format 1.
     pub struct Pair1 { // PairPosFormat1
-        format: u16,                            // posFormat
+        format: u16,                            // format
         coverage: Offset16<coverage::Record>,   // coverageOffset
         value1_flags: value::Flags,             // valueFormat1
         value2_flags: value::Flags,             // valueFormat2
@@ -66,7 +66,7 @@ table! {
 table! {
     /// A pair adjustment in format 2.
     pub struct Pair2 { // PairPosFormat2
-        format: u16,                          // posFormat
+        format: u16,                          // format
         coverage: Offset16<coverage::Record>, // coverageOffset
         value1_flags: value::Flags,           // valueFormat1
         value2_flags: value::Flags,           // valueFormat2

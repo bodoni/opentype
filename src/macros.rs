@@ -1,5 +1,5 @@
-// Implement writing via graphs for an enumeration whose variants hold a value each, which is
-// written as it is, together with writing on its own via a graph.
+// Implement writing via graphs and on its own for an enumeration whose variants each hold a value
+// written as is.
 macro_rules! variants {
     ($name:ident { $($variant:ident),* $(,)? }) => {
         impl crate::graph::Write for $name {

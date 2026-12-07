@@ -51,17 +51,6 @@ impl crate::walue::Read<bool> for Record {
     }
 }
 
-impl crate::walue::Read<bool> for Stop {
-    fn read<T: crate::tape::Read>(tape: &mut T, variable: bool) -> Result<Self> {
-        Ok(Self {
-            position: tape.take()?,
-            palette_index: tape.take()?,
-            alpha: tape.take()?,
-            variation_index: if variable { Some(tape.take()?) } else { None },
-        })
-    }
-}
-
 impl crate::value::Write for Record {
     fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
         // The count is computed.
@@ -79,5 +68,16 @@ impl crate::value::Write for Record {
             }
         }
         Ok(())
+    }
+}
+
+impl crate::walue::Read<bool> for Stop {
+    fn read<T: crate::tape::Read>(tape: &mut T, variable: bool) -> Result<Self> {
+        Ok(Self {
+            position: tape.take()?,
+            palette_index: tape.take()?,
+            alpha: tape.take()?,
+            variation_index: if variable { Some(tape.take()?) } else { None },
+        })
     }
 }

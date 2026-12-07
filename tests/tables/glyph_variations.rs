@@ -32,40 +32,6 @@ fn read() {
 }
 
 #[test]
-fn write() {
-    for fixture in [
-        Fixture::AdobeVFPrototypeTTF,
-        Fixture::Gingham,
-        Fixture::KalniaGlaze,
-    ] {
-        let data = bytes(fixture);
-        let table: GlyphVariations = ok!(Read::read(&mut Cursor::new(&data)));
-        assert_eq!(ok!(table.to_bytes()), data);
-
-        let mut other = table.clone();
-        for data in other.data.iter_mut().skip(1).step_by(2) {
-            data.clear();
-        }
-        let data = ok!(other.to_bytes());
-        let other: GlyphVariations = ok!(Read::read(&mut Cursor::new(&data)));
-        assert_eq!(other.header.axis_count, table.header.axis_count);
-        assert_eq!(other.header.flags, table.header.flags);
-        assert_eq!(other.data.len(), table.data.len());
-        for (i, (data, original)) in other.data.iter().zip(table.data.iter()).enumerate() {
-            if i % 2 == 0 {
-                assert_eq!(data, original);
-            } else {
-                assert!(data.is_empty());
-            }
-        }
-        assert_eq!(other.shared_tuples.len(), table.shared_tuples.len());
-        for (tuple, original) in other.shared_tuples.iter().zip(table.shared_tuples.iter()) {
-            assert_eq!(tuple.coordinates, original.coordinates);
-        }
-    }
-}
-
-#[test]
 fn remap() {
     use truetype::glyph::{Mapping, Remap};
 
@@ -102,6 +68,40 @@ fn remap() {
                     .unwrap(),
             );
             assert_eq!(other.shared_tuples.len(), table.shared_tuples.len());
+        }
+    }
+}
+
+#[test]
+fn write() {
+    for fixture in [
+        Fixture::AdobeVFPrototypeTTF,
+        Fixture::Gingham,
+        Fixture::KalniaGlaze,
+    ] {
+        let data = bytes(fixture);
+        let table: GlyphVariations = ok!(Read::read(&mut Cursor::new(&data)));
+        assert_eq!(ok!(table.to_bytes()), data);
+
+        let mut other = table.clone();
+        for data in other.data.iter_mut().skip(1).step_by(2) {
+            data.clear();
+        }
+        let data = ok!(other.to_bytes());
+        let other: GlyphVariations = ok!(Read::read(&mut Cursor::new(&data)));
+        assert_eq!(other.header.axis_count, table.header.axis_count);
+        assert_eq!(other.header.flags, table.header.flags);
+        assert_eq!(other.data.len(), table.data.len());
+        for (i, (data, original)) in other.data.iter().zip(table.data.iter()).enumerate() {
+            if i % 2 == 0 {
+                assert_eq!(data, original);
+            } else {
+                assert!(data.is_empty());
+            }
+        }
+        assert_eq!(other.shared_tuples.len(), table.shared_tuples.len());
+        for (tuple, original) in other.shared_tuples.iter().zip(table.shared_tuples.iter()) {
+            assert_eq!(tuple.coordinates, original.coordinates);
         }
     }
 }

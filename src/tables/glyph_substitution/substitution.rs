@@ -19,7 +19,7 @@ pub enum Single {
 table! {
     /// A single substitution in format 1.
     pub struct Single1 { // SingleSubstFormat1
-        format: u16,                          // substFormat
+        format: u16,                          // format
         coverage: Offset16<coverage::Record>, // coverageOffset
         delta_glyph_id: i16,                  // deltaGlyphID
     }
@@ -28,7 +28,7 @@ table! {
 table! {
     /// A single substitution in format 2.
     pub struct Single2 { // SingleSubstFormat2
-        format: u16,                          // substFormat
+        format: u16,                          // format
         coverage: Offset16<coverage::Record>, // coverageOffset
         glyph_count: u16,                     // glyphCount
         #[count(glyph_count)]
@@ -39,7 +39,7 @@ table! {
 table! {
     /// A multiple substitution.
     pub struct Multiple { // MultipleSubstFormat1
-        format: u16 = 1,                          // substFormat
+        format: u16 = 1,                          // format
         coverage: Offset16<coverage::Record>,     // coverageOffset
         record_count: u16,                        // sequenceCount
         #[count(record_count)]
@@ -50,7 +50,7 @@ table! {
 table! {
     /// An alternate substitution.
     pub struct Alternate { // AlternateSubstFormat1
-        format: u16 = 1,                           // substFormat
+        format: u16 = 1,                           // format
         coverage: Offset16<coverage::Record>,      // coverageOffset
         record_count: u16,                         // alternateSetCount
         #[count(record_count)]
@@ -61,7 +61,7 @@ table! {
 table! {
     /// A ligature substitution.
     pub struct Ligature { // LigatureSubstFormat1
-        format: u16 = 1,                           // substFormat
+        format: u16 = 1,                           // format
         coverage: Offset16<coverage::Record>,      // coverageOffset
         record_count: u16,                         // ligatureSetCount
         #[count(record_count)]
@@ -71,8 +71,8 @@ table! {
 
 table! {
     /// An extension substitution.
-    pub struct Extension { // ExtensionSubstFormat1
-        format: u16 = 1,            // substFormat
+    pub struct Extension { // SubstExtensionFormat1
+        format: u16 = 1,            // format
         r#type: u16,                // extensionLookupType
         #[given(|this| this.r#type)]
         table: Offset32<Box<Type>>, // extensionOffset
@@ -82,7 +82,7 @@ table! {
 table! {
     /// A reversed chained contextual substitution.
     pub struct ReverseChainedContextual { // ReverseChainSingleSubstFormat1
-        format: u16,                                         // substFormat
+        format: u16,                                         // format
         coverage: Offset16<coverage::Record>,                // coverageOffset
         backward_glyph_count: u16,                           // backtrackGlyphCount
         #[count(backward_glyph_count)]

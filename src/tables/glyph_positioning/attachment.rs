@@ -10,7 +10,7 @@ use crate::tables::glyph_positioning::{base, ligature, mark};
 table! {
     /// A cursive attachment.
     pub struct Cursive { // CursivePosFormat1
-        format: u16 = 1,                      // posFormat
+        format: u16 = 1,                      // format
         coverage: Offset16<coverage::Record>, // coverageOffset
         connection_count: u16,                // entryExitCount
         #[count(connection_count)]
@@ -20,7 +20,7 @@ table! {
 
 table! {
     /// A connection of a cursive attachment.
-    pub struct Connection { // EntryExitRecord
+    pub struct Connection { // EntryExit
         start_anchor: Option<Offset16<anchor::Record>>, // entryAnchorOffset
         end_anchor: Option<Offset16<anchor::Record>>,   // exitAnchorOffset
     }
@@ -29,7 +29,7 @@ table! {
 table! {
     /// A mark-to-base attachment.
     pub struct MarkToBase { // MarkBasePosFormat1
-        format: u16 = 1,                           // posFormat
+        format: u16 = 1,                           // format
         mark_coverage: Offset16<coverage::Record>, // markCoverageOffset
         base_coverage: Offset16<coverage::Record>, // baseCoverageOffset
         mark_class_count: u16,                     // markClassCount
@@ -42,7 +42,7 @@ table! {
 table! {
     /// A mark-to-ligature attachment.
     pub struct MarkToLigature { // MarkLigPosFormat1
-        format: u16 = 1,                               // posFormat
+        format: u16 = 1,                               // format
         mark_coverage: Offset16<coverage::Record>,     // markCoverageOffset
         ligature_coverage: Offset16<coverage::Record>, // ligatureCoverageOffset
         mark_class_count: u16,                         // markClassCount
@@ -55,7 +55,7 @@ table! {
 table! {
     /// A mark-to-mark attachment.
     pub struct MarkToMark { // MarkMarkPosFormat1
-        format: u16 = 1,                            // posFormat
+        format: u16 = 1,                            // format
         mark1_coverage: Offset16<coverage::Record>, // mark1CoverageOffset
         mark2_coverage: Offset16<coverage::Record>, // mark2CoverageOffset
         mark_class_count: u16,                      // markClassCount

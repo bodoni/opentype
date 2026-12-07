@@ -1,6 +1,6 @@
 //! The [glyph substitution][1].
 //!
-//! [1]: https://learn.microsoft.com/en-gb/typography/opentype/spec/gsub
+//! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/gsub
 
 pub mod alternate;
 pub mod ligature;
@@ -39,18 +39,17 @@ pub enum Type {
 impl Directory<Type> {
     /// Compute the closure of a set of glyphs.
     ///
-    /// The result contains the given glyphs and all the glyphs that can be reached from them via
-    /// substitutions. All lookups are applied to all glyphs regardless of the scripts, languages,
-    /// features, and contexts they are used in, and hence the result is a superset of what can
-    /// actually be reached.
+    /// The result includes the given glyphs and those reachable from them via substitutions. All
+    /// lookups are applied regardless of scripts, languages, features, and contexts, and hence the
+    /// result might be a superset of what is actually reachable.
     pub fn closure(&self, glyph_ids: &BTreeSet<GlyphID>) -> BTreeSet<GlyphID> {
         self.close(glyph_ids, |_| true)
     }
 
     /// Compute the closure of a set of glyphs given feature tags.
     ///
-    /// The result is the same as the one of [`Self::closure`] except that only the lookups
-    /// given by [`Self::lookup_indices`] are applied.
+    /// Only the lookups given by [`Self::lookup_indices`] are applied, unlike in
+    /// [`Self::closure`].
     pub fn closure_given(
         &self,
         glyph_ids: &BTreeSet<GlyphID>,

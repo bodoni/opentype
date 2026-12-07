@@ -25,7 +25,7 @@ pub enum Record {
 table! {
     /// A condition in format 1.
     #[derive(Copy)]
-    pub struct Format1 { // ConditionAxisRange
+    pub struct Format1 { // ConditionFormat1
         format: u16,      // format
         axis_index: u16,  // axisIndex
         start_value: q16, // filterRangeMinValue

@@ -126,6 +126,47 @@ fn closure() {
 }
 
 #[test]
+fn remap_version0() {
+    // The second base glyph is dropped, the layers shared by the first and the third ones are
+    // kept once, and the layers of the second one are dropped.
+    let mut table = Table {
+        header: Header::Version0(Header0::default()),
+        glyphs: [(5, 0, 2), (6, 2, 1), (8, 0, 2)]
+            .map(|(glyph_id, layer_index, layer_count)| glyph::Record {
+                glyph_id,
+                layer_index,
+                layer_count,
+            })
+            .to_vec(),
+        layers: [(10, 0), (11, 1), (12, 2)]
+            .map(|(glyph_id, palette_index)| layer::Record {
+                glyph_id,
+                palette_index,
+            })
+            .to_vec(),
+        glyph_paints: None,
+        layer_paints: None,
+        clips: None,
+        map: None,
+        variations: None,
+        paints: Default::default(),
+    };
+    assert!(table.remap(&Mapping::consecutive([0, 5, 8, 10, 11])));
+    let glyphs = table
+        .glyphs
+        .iter()
+        .map(|record| (record.glyph_id, record.layer_index, record.layer_count))
+        .collect::<Vec<_>>();
+    assert_eq!(glyphs, [(1, 0, 2), (2, 0, 2)]);
+    let layers = table
+        .layers
+        .iter()
+        .map(|record| (record.glyph_id, record.palette_index))
+        .collect::<Vec<_>>();
+    assert_eq!(layers, [(3, 0), (4, 1)]);
+}
+
+#[test]
 fn remap_version1() {
     // The first glyph refers to layers 1 and 2, and the second glyph to layers 2 and 3, which
     // overlap and are kept once. The third glyph, which refers to layer 0, is dropped, and so is
@@ -191,47 +232,6 @@ fn remap_version1() {
     let data = ok!(table.to_bytes());
     let other = ok!(Table::read(&mut Cursor::new(data)));
     assert_eq!(ok!(other.layer_paints.as_ref()).offsets.len(), 3);
-}
-
-#[test]
-fn remap_version0() {
-    // The second base glyph is dropped, the layers shared by the first and the third ones are
-    // kept once, and the layers of the second one are dropped.
-    let mut table = Table {
-        header: Header::Version0(Header0::default()),
-        glyphs: [(5, 0, 2), (6, 2, 1), (8, 0, 2)]
-            .map(|(glyph_id, layer_index, layer_count)| glyph::Record {
-                glyph_id,
-                layer_index,
-                layer_count,
-            })
-            .to_vec(),
-        layers: [(10, 0), (11, 1), (12, 2)]
-            .map(|(glyph_id, palette_index)| layer::Record {
-                glyph_id,
-                palette_index,
-            })
-            .to_vec(),
-        glyph_paints: None,
-        layer_paints: None,
-        clips: None,
-        map: None,
-        variations: None,
-        paints: Default::default(),
-    };
-    assert!(table.remap(&Mapping::consecutive([0, 5, 8, 10, 11])));
-    let glyphs = table
-        .glyphs
-        .iter()
-        .map(|record| (record.glyph_id, record.layer_index, record.layer_count))
-        .collect::<Vec<_>>();
-    assert_eq!(glyphs, [(1, 0, 2), (2, 0, 2)]);
-    let layers = table
-        .layers
-        .iter()
-        .map(|record| (record.glyph_id, record.palette_index))
-        .collect::<Vec<_>>();
-    assert_eq!(layers, [(3, 0), (4, 1)]);
 }
 
 #[test]

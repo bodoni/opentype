@@ -8,7 +8,7 @@ use crate::tables::glyph_positioning::value;
 table! {
     #[given(flags: (value::Flags, value::Flags))]
     /// A pair record in format 1.
-    pub struct Record1 { // PairValueRecord
+    pub struct Record1 { // PairValue
         glyph2_id: GlyphID,    // secondGlyph
         #[given(|_| flags.0)]
         value1: value::Record, // valueRecord1
@@ -31,7 +31,7 @@ table! {
 table! {
     #[given(flags: (value::Flags, value::Flags))]
     /// A pair record in format 2.
-    pub struct Record2 { // Class2Record
+    pub struct Record2 { // Class2
         #[given(|_| flags.0)]
         value1: value::Record, // valueRecord1
         #[given(|_| flags.1)]
@@ -42,7 +42,7 @@ table! {
 table! {
     @define
     /// Pair records in format 2.
-    pub struct Records2 { // Class1Record
+    pub struct Records2 { // Class1
         records: Vec<Record2>, // class2Records
     }
 }

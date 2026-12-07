@@ -10,7 +10,7 @@ pub struct Font {
 }
 
 impl Font {
-    /// Read a file.
+    /// Read a font.
     #[inline]
     pub fn read<T>(tape: &mut T) -> Result<Self>
     where

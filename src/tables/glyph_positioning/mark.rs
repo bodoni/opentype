@@ -26,7 +26,7 @@ table! {
 table! {
     @define
     /// A mark record in format 2.
-    pub struct Record2 { // Mark2Record
+    pub struct Record2 { // Mark2
         anchors: Vec<Option<Offset16<anchor::Record>>>, // mark2AnchorOffsets
     }
 }

@@ -20,7 +20,7 @@ table! {
     /// A ligature caret in format 1.
     #[derive(Copy)]
     pub struct Format1 { // CaretValueFormat1
-        format: u16,     // caretValueFormat
+        format: u16,     // format
         coordinate: i16, // coordinate
     }
 }
@@ -29,7 +29,7 @@ table! {
     /// A ligature caret in format 2.
     #[derive(Copy)]
     pub struct Format2 { // CaretValueFormat2
-        format: u16, // caretValueFormat
+        format: u16, // format
         index: u16,  // caretValuePointIndex
     }
 }
@@ -37,7 +37,7 @@ table! {
 table! {
     /// A ligature caret in format 3.
     pub struct Format3 { // CaretValueFormat3
-        format: u16,                              // caretValueFormat
+        format: u16,                              // format
         coordinate: i16,                          // coordinate
         correction: Offset16<correction::Record>, // deviceOffset
     }

@@ -100,15 +100,16 @@ impl<T> Table<T> {
             Self::Version1_1(table) => table.variations.as_deref(),
         }
     }
-}
 
-impl<T: lookup::Type> Table<T> {
     /// Return the indices of the lookups that might be applied given feature tags.
     ///
-    /// The lookups are those of the features with the given tags in any script and language,
-    /// those of the required features, those referred to by no feature, which might be used via
-    /// feature variations, and those referred to by any of these lookups, recursively.
-    pub fn lookup_indices(&self, tags: &BTreeSet<truetype::Tag>) -> BTreeSet<u16> {
+    /// These are the lookups of the features with the given tags in any script and language, of
+    /// the required features, and of no feature, as feature variations might use them, together
+    /// with the lookups these refer to, recursively.
+    pub fn lookup_indices(&self, tags: &BTreeSet<truetype::Tag>) -> BTreeSet<u16>
+    where
+        T: lookup::Type,
+    {
         let count = self.lookups().records.len();
         let mut required = BTreeSet::new();
         for header in self.scripts().headers.iter() {
@@ -232,8 +233,8 @@ where
     U: crate::graph::Write + lookup::Type + Clone,
 {
     fn write<T: crate::tape::Write>(&self, tape: &mut T) -> Result<()> {
-        // Lookups are turned into extensions when offsets do not fit otherwise, starting from the
-        // last ones, which are placed the farthest, with their number doubled each time.
+        // When offsets overflow, the last lookups, which are placed the farthest, are turned into
+        // extensions, doubling their number on each attempt.
         let count = self.lookups().records.len();
         let mut promoted = 0;
         loop {

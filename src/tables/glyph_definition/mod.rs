@@ -1,6 +1,6 @@
 //! The [glyph definition][1].
 //!
-//! [1]: https://learn.microsoft.com/en-gb/typography/opentype/spec/gdef
+//! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/gdef
 
 pub mod attachment;
 pub mod caret;

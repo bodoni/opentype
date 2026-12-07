@@ -68,9 +68,7 @@ table! {
 }
 
 impl Table {
-    /// Iterate over the entries.
-    ///
-    /// Each item represents a palette given as an iterator over the corresponding colors.
+    /// Iterate over the palettes, each given as an iterator over its colors.
     pub fn iter(&self) -> impl Iterator<Item = impl Iterator<Item = &color::Record>> {
         let (entry_count, color_indices, colors) = match self {
             Self::Version0(table) => (table.entry_count, &table.color_indices, &table.colors),

@@ -34,8 +34,7 @@ impl Remap for coverage::Record {
 }
 
 impl class::Record {
-    // Return the classes of the given glyphs, class zero included, numbered anew consecutively
-    // in their order, as a mapping from the original classes to the new ones.
+    // Map the classes of the given glyphs, class zero included, to consecutive new ones in order.
     pub(crate) fn renumber<T: IntoIterator<Item = GlyphID>>(&self, glyph_ids: T) -> Classes {
         let classes = glyph_ids
             .into_iter()
@@ -184,6 +183,17 @@ impl Remap for rule::Records {
     }
 }
 
+impl rule::ClassRecords {
+    // Renumber the classes of the rules, dropping those referring to dropped classes, and
+    // return whether any rule remains.
+    pub(crate) fn remap_classes(&mut self, classes: &Classes) -> bool {
+        self.records
+            .retain_mut(|record| renumber(&mut record.indices, classes));
+        self.record_count = count(self.records.len());
+        !self.records.is_empty()
+    }
+}
+
 impl Remap for rule::ChainedRecord {
     fn remap(&mut self, mapping: &Mapping) -> bool {
         // The rule is dropped if any of its glyphs is dropped.
@@ -196,17 +206,6 @@ impl Remap for rule::ChainedRecord {
 impl Remap for rule::ChainedRecords {
     fn remap(&mut self, mapping: &Mapping) -> bool {
         self.records.retain_mut(|record| record.remap(mapping));
-        self.record_count = count(self.records.len());
-        !self.records.is_empty()
-    }
-}
-
-impl rule::ClassRecords {
-    // Renumber the classes of the rules, dropping those referring to dropped classes, and
-    // return whether any rule remains.
-    pub(crate) fn remap_classes(&mut self, classes: &Classes) -> bool {
-        self.records
-            .retain_mut(|record| renumber(&mut record.indices, classes));
         self.record_count = count(self.records.len());
         !self.records.is_empty()
     }
@@ -243,9 +242,8 @@ impl<T: Remap> Remap for directory::Table<T> {
     }
 }
 
-// Remap a coverage together with the values aligned with it, dropping the values of dropped
-// glyphs and those for which the given function returns false, which is called on each value of
-// a kept glyph and can remap the value.
+// Remap a coverage and the values aligned with it, dropping the values of dropped glyphs and
+// those for which `keep`, which can remap a value, returns false.
 pub(crate) fn aligned<T, F>(
     coverage: &mut crate::layout::coverage::Record,
     values: &mut Vec<T>,
@@ -279,8 +277,7 @@ pub(crate) fn count<T: TryFrom<usize> + Default>(value: usize) -> T {
     T::try_from(value).unwrap_or_default()
 }
 
-// Keep the values at the given indices, which are increasing, as with the data aligned with a
-// coverage.
+// Keep the values at the given increasing indices.
 pub(crate) fn retain<T>(values: &mut Vec<T>, indices: &[usize]) {
     let mut indices = indices.iter().copied().peekable();
     let mut index = 0;
@@ -325,8 +322,8 @@ fn renumber(indices: &mut Vec<u16>, classes: &Classes) -> bool {
     }
 }
 
-// Move the rule sets of the classes covered to their new classes, dropping those for which the
-// given function returns false, which renumbers the classes within the rules.
+// Move the rule sets of the classes covered to their new classes, dropping those for which
+// `keep`, which renumbers the classes within, returns false.
 fn rules<T, F>(
     values: Vec<Option<Offset16<T>>>,
     classes: &Classes,

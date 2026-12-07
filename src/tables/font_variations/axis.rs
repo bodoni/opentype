@@ -8,7 +8,7 @@ table! {
     /// An axis record of a font-variations table.
     #[derive(Copy)]
     pub struct Record { // VariationAxisRecord
-        tag: Tag,           // tag
+        tag: Tag,           // axisTag
         min_value: q32,     // minValue
         default_value: q32, // defaultValue
         max_value: q32,     // maxValue

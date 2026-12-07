@@ -97,8 +97,8 @@ impl crate::value::Write for Table {
             };
             offsets.push(offset);
         }
-        // The stored offset format is retained if it suffices, for the sake of reproducibility,
-        // and the long one is used otherwise.
+        // The stored offset format is kept if it suffices, for reproducibility, and the long one is
+        // used otherwise.
         let has_long_offsets = self.header.flags.has_long_offsets()
             || offsets
                 .iter()

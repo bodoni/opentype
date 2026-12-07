@@ -22,18 +22,18 @@ pub enum Record {
 table! {
     /// A glyph class in format 1.
     pub struct Format1 { // ClassDefFormat1
-        format: u16,             // classFormat
+        format: u16,             // format
         start_glyph_id: GlyphID, // startGlyphID
         glyph_count: u16,        // glyphCount
         #[count(glyph_count)]
-        indices: Vec<u16>,       // classValueArray
+        indices: Vec<u16>,       // classValues
     }
 }
 
 table! {
     /// A glyph class in format 2.
     pub struct Format2 { // ClassDefFormat2
-        format: u16,                // classFormat
+        format: u16,                // format
         range_count: u16,           // classRangeCount
         #[count(range_count)]
         ranges: Vec<range::Record>, // classRangeRecords

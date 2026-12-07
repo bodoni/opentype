@@ -7,8 +7,8 @@ use crate::tables::glyph_positioning::Type;
 
 table! {
     /// An extension positioning.
-    pub struct Extension { // ExtensionPosFormat1
-        format: u16 = 1,            // posFormat
+    pub struct Extension { // PosExtensionFormat1
+        format: u16 = 1,            // format
         r#type: u16,                // extensionLookupType
         #[given(|this| this.r#type)]
         table: Offset32<Box<Type>>, // extensionOffset

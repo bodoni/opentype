@@ -35,8 +35,7 @@ pub trait Type {
         None
     }
 
-    /// Wrap a table of a type into an extension, and return the type of extensions together
-    /// with the extension.
+    /// Wrap a table of a type into an extension, and return the extension type and the extension.
     fn wrap(r#type: u16, table: Self) -> (u16, Self)
     where
         Self: Sized;
@@ -44,7 +43,7 @@ pub trait Type {
 
 flags! {
     /// Lookup flags.
-    pub struct Flags(u16) {
+    pub struct Flags(u16) { // LookupFlag
         0b0000_0000_0000_0001 => is_right_to_left,
         0b0000_0000_0000_0010 => should_ignore_base_glyphs,
         0b0000_0000_0000_0100 => should_ignore_ligature,

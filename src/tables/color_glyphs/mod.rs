@@ -29,11 +29,9 @@ use crate::variations::item::Store;
 
 /// A color-glyphs table.
 ///
-/// The paints reachable from the glyph paints and the layer paints are keyed by their offsets from
-/// the beginning of the table. The offset of a glyph paint is the sum of the offset of the glyph
-/// paints given in the header and the offset given in the corresponding record, and likewise for
-/// the layer paints. The offset of a paint nested in another paint is the sum of the offset of the
-/// latter and the offset it gives.
+/// The paints are keyed by their offsets from the beginning of the table. A glyph or layer paint is
+/// at the offset of its list given in the header plus the offset given in its record, and a nested
+/// paint is at the offset of its parent plus the offset the parent gives.
 #[derive(Clone, Debug)]
 pub struct Table {
     pub header: Header,
@@ -98,8 +96,8 @@ struct Paints<'l> {
 impl Table {
     /// Compute the closure of a set of glyphs.
     ///
-    /// The result contains the given glyphs and all the glyphs that are needed for drawing them
-    /// according to both versions of the table.
+    /// The result includes the given glyphs and those needed to draw them according to both
+    /// versions of the table.
     pub fn closure(&self, glyph_ids: &BTreeSet<GlyphID>) -> BTreeSet<GlyphID> {
         let (glyph_paint_offset, layer_paint_offset) = match self.header {
             Header::Version0(_) => (0, 0),
@@ -349,9 +347,8 @@ impl crate::value::Read for Header {
 }
 
 impl Paints<'_> {
-    // Write a paint, together with the paints it refers to, as an object of its own, unless it has
-    // been written already, and return the index of the object. A paint referring to itself,
-    // directly or not, cannot be written.
+    // Write a paint and the paints it refers to as objects unless already written, and return the
+    // index of its object. Cycles are rejected.
     fn write(&mut self, graph: &mut Graph, offset: Option<u32>) -> Result<Index> {
         let (offset, record) = match offset.and_then(|offset| self.records.get_key_value(&offset)) {
             Some((offset, record)) => (*offset, record),

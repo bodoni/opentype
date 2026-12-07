@@ -20,7 +20,7 @@ table! {
     /// An anchor in format 1.
     #[derive(Copy)]
     pub struct Format1 { // AnchorFormat1
-        format: u16, // anchorFormat
+        format: u16, // format
         x: i16,      // xCoordinate
         y: i16,      // yCoordinate
     }
@@ -30,7 +30,7 @@ table! {
     /// An anchor in format 2.
     #[derive(Copy)]
     pub struct Format2 { // AnchorFormat2
-        format: u16, // anchorFormat
+        format: u16, // format
         x: i16,      // xCoordinate
         y: i16,      // yCoordinate
         index: u16,  // anchorPoint
@@ -40,7 +40,7 @@ table! {
 table! {
     /// An anchor in format 3.
     pub struct Format3 { // AnchorFormat3
-        format: u16,                                        // anchorFormat
+        format: u16,                                        // format
         x: i16,                                             // xCoordinate
         y: i16,                                             // yCoordinate
         x_correction: Option<Offset16<correction::Record>>, // xDeviceOffset
@@ -65,9 +65,6 @@ impl crate::value::Read for Record {
         })
     }
 }
-
-// Write records holding optional anchors, with the anchors following the records, offsets
-// relative to the start of the count, and identical anchors placed once.
 
 graph! { @read Record }
 

@@ -1,13 +1,13 @@
 use std::io::Cursor;
 
+use bytewise::offset::{Offset16, Offset32};
+
 use super::{Table, Type, alternate, ligature, sequence, substitution};
+use crate::graph::Read;
 use crate::layout::context::action;
 use crate::layout::directory::Version1_0;
 use crate::layout::lookup::{Record, Records};
 use crate::layout::{context, coverage, feature, language, script};
-use bytewise::offset::{Offset16, Offset32};
-
-use crate::graph::Read;
 
 macro_rules! ok(($result:expr) => ($result.unwrap()));
 

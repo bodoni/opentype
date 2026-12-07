@@ -8,8 +8,8 @@ use crate::tables::glyph_substitution::{Type, alternate, ligature, sequence, sub
 
 impl Remap for substitution::Single {
     fn remap(&mut self, mapping: &Mapping) -> bool {
-        // A glyph is kept along with its substitute, both of which are to be kept, and the delta
-        // is kept if it is the same for all glyphs.
+        // A glyph is kept if both it and its substitute are, and format 1 is used if the delta is
+        // the same for all glyphs.
         let pairs = match self {
             Self::Format1(table) => table
                 .coverage
@@ -96,8 +96,8 @@ impl Remap for substitution::Extension {
 
 impl Remap for substitution::ReverseChainedContextual {
     fn remap(&mut self, mapping: &Mapping) -> bool {
-        // A glyph is kept along with its substitute, both of which are to be kept, and the
-        // substitution is dropped if any context becomes empty.
+        // A glyph is kept if both it and its substitute are, and the substitution is dropped if
+        // any context becomes empty.
         let pairs = self
             .coverage
             .iter()

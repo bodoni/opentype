@@ -162,7 +162,7 @@ impl Remap for positioning::Extension {
 }
 
 impl Remap for Type {
-    fn remap(&mut self, mapping: &truetype::glyph::Mapping) -> bool {
+    fn remap(&mut self, mapping: &Mapping) -> bool {
         match self {
             Self::SingleAdjustment(table) => table.remap(mapping),
             Self::PairAdjustment(table) => table.remap(mapping),

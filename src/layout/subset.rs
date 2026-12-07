@@ -7,6 +7,9 @@ use truetype::glyph::{Mapping, Remap};
 use crate::layout::context::{self, rule};
 use crate::layout::{class, coverage, directory};
 
+// A mapping from original classes to new ones.
+pub(crate) type Classes = BTreeMap<u16, u16>;
+
 impl coverage::Record {
     // Remap the glyphs and return the original coverage indices of the glyphs kept, in order.
     pub(crate) fn remap_indices(&mut self, mapping: &Mapping) -> Vec<usize> {
@@ -29,9 +32,6 @@ impl Remap for coverage::Record {
         !self.remap_indices(mapping).is_empty()
     }
 }
-
-// A mapping from original classes to new ones.
-pub(crate) type Classes = BTreeMap<u16, u16>;
 
 impl class::Record {
     // Return the classes of the given glyphs, class zero included, numbered anew consecutively
@@ -310,6 +310,21 @@ fn covered(coverage: &coverage::Record, class: &class::Record, mapping: &Mapping
         .collect()
 }
 
+// Renumber classes unless any of them is dropped.
+fn renumber(indices: &mut Vec<u16>, classes: &Classes) -> bool {
+    match indices
+        .iter()
+        .map(|index| classes.get(index).copied())
+        .collect::<Option<Vec<_>>>()
+    {
+        Some(values) => {
+            *indices = values;
+            true
+        }
+        _ => false,
+    }
+}
+
 // Move the rule sets of the classes covered to their new classes, dropping those for which the
 // given function returns false, which renumbers the classes within the rules.
 fn rules<T, F>(
@@ -337,21 +352,6 @@ where
         result[other] = Some(value);
     }
     result
-}
-
-// Renumber classes unless any of them is dropped.
-fn renumber(indices: &mut Vec<u16>, classes: &Classes) -> bool {
-    match indices
-        .iter()
-        .map(|index| classes.get(index).copied())
-        .collect::<Option<Vec<_>>>()
-    {
-        Some(values) => {
-            *indices = values;
-            true
-        }
-        _ => false,
-    }
 }
 
 // Remap a sequence of glyphs unless any of them is dropped.

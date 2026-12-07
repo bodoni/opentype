@@ -65,6 +65,47 @@ fn write() {
     }
 }
 
+#[test]
+fn remap() {
+    use truetype::glyph::{Mapping, Remap};
+
+    for fixture in [
+        Fixture::AdobeVFPrototypeTTF,
+        Fixture::Gingham,
+        Fixture::KalniaGlaze,
+    ] {
+        let table: GlyphVariations = ok!(Read::read(&mut Cursor::new(bytes(fixture))));
+        let glyph_ids = (0..table.data.len() as u16).step_by(3);
+        for mapping in [
+            Mapping::identity(glyph_ids.clone()),
+            Mapping::consecutive(glyph_ids.clone()),
+        ] {
+            let mut other = table.clone();
+            assert!(other.remap(&mapping));
+            let other: GlyphVariations = ok!(Read::read(&mut Cursor::new(ok!(other.to_bytes()))));
+            // The data of the glyphs kept stay, the others are empty, and so are the shared
+            // tuples.
+            for (glyph_id, data) in other.data.iter().enumerate() {
+                let expected = mapping
+                    .iter()
+                    .find(|(_, other_glyph_id)| *other_glyph_id as usize == glyph_id)
+                    .map(|(glyph_id, _)| table.data[glyph_id as usize].clone())
+                    .unwrap_or_default();
+                assert_eq!(data, &expected);
+            }
+            assert_eq!(
+                other.header.glyph_count as usize,
+                mapping
+                    .iter()
+                    .map(|(_, glyph_id)| glyph_id as usize + 1)
+                    .max()
+                    .unwrap(),
+            );
+            assert_eq!(other.shared_tuples.len(), table.shared_tuples.len());
+        }
+    }
+}
+
 fn bytes(fixture: Fixture) -> Vec<u8> {
     use opentype::File;
     use truetype::Tag;

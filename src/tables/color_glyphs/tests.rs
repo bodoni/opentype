@@ -126,6 +126,74 @@ fn closure() {
 }
 
 #[test]
+fn remap_version1() {
+    // The first glyph refers to layers 1 and 2, and the second glyph to layers 2 and 3, which
+    // overlap and are kept once. The third glyph, which refers to layer 0, is dropped, and so is
+    // layer 0.
+    let layer = |layer_index, layer_count| {
+        paint::Record::LayerReference(paint::LayerReference {
+            format: 1,
+            layer_count,
+            layer_index,
+        })
+    };
+    let solid = |palette_index| {
+        paint::Record::Solid(paint::Solid {
+            format: 2,
+            palette_index,
+            ..Default::default()
+        })
+    };
+    let mut table = Table {
+        header: Header::Version1(Header1 {
+            version: 1,
+            glyph_paint_offset: 100,
+            layer_paint_offset: 200,
+            ..Default::default()
+        }),
+        glyphs: vec![],
+        layers: vec![],
+        glyph_paints: Some(glyph_paint::Records {
+            record_count: 3,
+            records: [(1, 0), (2, 10), (3, 20)]
+                .map(|(glyph_id, paint_offset)| glyph_paint::Record {
+                    glyph_id,
+                    paint_offset,
+                })
+                .to_vec(),
+        }),
+        layer_paints: Some(layer_paint::Records {
+            offset_count: 4,
+            offsets: vec![100, 110, 120, 130],
+        }),
+        clips: None,
+        map: None,
+        variations: None,
+        paints: [
+            (100, layer(1, 2)),
+            (110, layer(2, 2)),
+            (120, layer(0, 1)),
+            (300, solid(0)),
+            (310, solid(1)),
+            (320, solid(2)),
+            (330, solid(3)),
+        ]
+        .into(),
+    };
+    assert!(table.remap(&Mapping::consecutive([0, 1, 2])));
+    assert_eq!(ok!(table.layer_paints.as_ref()).offsets, [110, 120, 130]);
+    let index = |offset| match table.paints[&offset] {
+        paint::Record::LayerReference(ref value) => (value.layer_index, value.layer_count),
+        _ => unreachable!(),
+    };
+    assert_eq!(index(100), (0, 2));
+    assert_eq!(index(110), (1, 2));
+    let data = ok!(table.to_bytes());
+    let other = ok!(Table::read(&mut Cursor::new(data)));
+    assert_eq!(ok!(other.layer_paints.as_ref()).offsets.len(), 3);
+}
+
+#[test]
 fn remap_version0() {
     // The second base glyph is dropped, the layers shared by the first and the third ones are
     // kept once, and the layers of the second one are dropped.

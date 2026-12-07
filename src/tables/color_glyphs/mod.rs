@@ -244,6 +244,7 @@ impl Remap for Table {
                 _ => {}
             }
         }
+        self.prune_layers();
         if let Some(clips) = self.clips.as_mut() {
             // Consecutive glyphs kept with the same clip box share a range, extending over the
             // glyphs not kept.
@@ -277,6 +278,91 @@ impl Remap for Table {
             }
         }
         true
+    }
+}
+
+impl Table {
+    // Keep only the layers referred to by the paints reachable from the glyph paints, those
+    // shared or overlapping once, and renumber the references to them. The paints reachable only
+    // from the other layers are then no longer written.
+    fn prune_layers(&mut self) {
+        let Header::Version1(ref header) = self.header else {
+            return;
+        };
+        let Some(layers) = self.layer_paints.as_mut() else {
+            return;
+        };
+        let mut ranges = BTreeSet::new();
+        let mut offsets = self
+            .glyph_paints
+            .iter()
+            .flat_map(|value| value.records.iter())
+            .filter_map(|record| header.glyph_paint_offset.checked_add(record.paint_offset))
+            .collect::<Vec<_>>();
+        let mut seen = BTreeSet::new();
+        while let Some(offset) = offsets.pop() {
+            if !seen.insert(offset) {
+                continue;
+            }
+            let Some(paint) = self.paints.get(&offset) else {
+                continue;
+            };
+            if let paint::Record::LayerReference(value) = paint {
+                let start = value.layer_index as usize;
+                let end = start
+                    .saturating_add(value.layer_count as usize)
+                    .min(layers.offsets.len());
+                if start < end {
+                    ranges.insert((start, end));
+                    offsets.extend(
+                        layers.offsets[start..end]
+                            .iter()
+                            .filter_map(|other| header.layer_paint_offset.checked_add(*other)),
+                    );
+                }
+            }
+            offsets.extend(
+                paint
+                    .paint_offsets()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|other| offset.checked_add(other)),
+            );
+        }
+        // Overlapping ranges are merged into blocks, each of which is kept once.
+        let mut blocks: Vec<(usize, usize, usize)> = vec![];
+        let mut values = vec![];
+        for (start, end) in ranges {
+            match blocks.last_mut() {
+                Some((_, block_end, _)) if start <= *block_end => {
+                    if end > *block_end {
+                        values.extend_from_slice(&layers.offsets[*block_end..end]);
+                        *block_end = end;
+                    }
+                }
+                _ => {
+                    blocks.push((start, end, values.len()));
+                    values.extend_from_slice(&layers.offsets[start..end]);
+                }
+            }
+        }
+        if values.is_empty() {
+            self.layer_paints = None;
+        } else {
+            layers.offsets = values;
+            layers.offset_count = layers.offsets.len() as u32;
+        }
+        for offset in seen {
+            if let Some(paint::Record::LayerReference(value)) = self.paints.get_mut(&offset) {
+                let index = value.layer_index as usize;
+                if let Some((start, _, other)) = blocks
+                    .iter()
+                    .find(|(start, end, _)| *start <= index && index < *end)
+                {
+                    value.layer_index = (other + index - start) as u32;
+                }
+            }
+        }
     }
 }
 

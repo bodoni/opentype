@@ -70,6 +70,16 @@ fn color_glyphs() {
                         .map(|record| format!("{:?}", *record.clip_box))
                 })
             };
+            // The paints of the glyphs kept stay, expanded through the layers.
+            for (glyph_id, other_glyph_id) in mapping.iter() {
+                assert_eq!(
+                    paints(&other, other_glyph_id, &|glyph_id| glyph_id),
+                    paints(&table, glyph_id, &|glyph_id| mapping
+                        .get(glyph_id)
+                        .unwrap_or(0)),
+                    "{path:?}",
+                );
+            }
             for (glyph_id, other_glyph_id) in mapping.iter() {
                 let expected = layers(&table, glyph_id).map(|values| {
                     values
@@ -410,6 +420,65 @@ fn mappings(glyph_ids: &BTreeSet<GlyphID>) -> [Mapping; 2] {
         Mapping::identity(glyph_ids.iter().copied()),
         Mapping::consecutive(glyph_ids),
     ]
+}
+
+// Describe the paint of a glyph, expanding the layers it refers to and mapping the glyphs.
+fn paints(table: &ColorGlyphs, glyph_id: GlyphID, map: &dyn Fn(GlyphID) -> GlyphID) -> String {
+    use opentype::tables::color_glyphs::{Header, paint};
+
+    fn describe(
+        table: &ColorGlyphs,
+        offset: u32,
+        layers: (u32, &[u32]),
+        map: &dyn Fn(GlyphID) -> GlyphID,
+    ) -> String {
+        let Some(paint) = table.paints.get(&offset) else {
+            return "?".into();
+        };
+        let children = paint
+            .paint_offsets()
+            .into_iter()
+            .flatten()
+            .map(|other| describe(table, offset + other, layers, map))
+            .collect::<Vec<_>>();
+        match paint {
+            paint::Record::LayerReference(value) => {
+                let start = value.layer_index as usize;
+                let end = start + value.layer_count as usize;
+                let values = layers.1[start..end]
+                    .iter()
+                    .map(|other| describe(table, layers.0 + other, layers, map))
+                    .collect::<Vec<_>>();
+                format!("Layers({values:?})")
+            }
+            paint::Record::Glyph(value) => format!("Glyph({}, {children:?})", map(value.glyph_id)),
+            paint::Record::GlyphReference(value) => format!("Reference({})", map(value.glyph_id)),
+            _ => format!("{paint:?} {children:?}"),
+        }
+    }
+
+    let Header::Version1(header) = &table.header else {
+        return String::new();
+    };
+    let layers = table
+        .layer_paints
+        .as_ref()
+        .map(|value| &value.offsets[..])
+        .unwrap_or(&[]);
+    table
+        .glyph_paints
+        .iter()
+        .flat_map(|value| value.records.iter())
+        .find(|record| record.glyph_id == glyph_id)
+        .map(|record| {
+            describe(
+                table,
+                header.glyph_paint_offset + record.paint_offset,
+                (header.layer_paint_offset, layers),
+                map,
+            )
+        })
+        .unwrap_or_default()
 }
 
 fn positioning(table: &Positioning, glyphs: &Glyphs) -> Vec<String> {

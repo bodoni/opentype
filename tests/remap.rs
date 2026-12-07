@@ -287,7 +287,7 @@ fn deltas(
                     |(record, deltas)| {
                         (
                             record.region_indices.clone(),
-                            record.short_delta_count,
+                            record.word_delta_count,
                             deltas.to_vec(),
                         )
                     },

@@ -60,7 +60,7 @@ fn read() {
         0, 0, 0, 0,
     ])));
     assert_eq!(table.records.len(), 2);
-    assert_eq!(table.records[0].short_delta_count, 0x8001);
+    assert_eq!(table.records[0].word_delta_count, 0x8001);
     assert_eq!(table.records[0].deltas.len(), 12);
     assert_eq!(table.records[1].deltas.len(), 3);
 }

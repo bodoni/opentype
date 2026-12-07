@@ -25,9 +25,9 @@ table! {
     /// A record of an item variation store.
     pub struct Record { // ItemVariationData
         item_count: u16,          // itemCount
-        short_delta_count: u16,   // wordDeltaCount
-        region_count: u16,        // regionIndexCount
-        #[count(region_count)]
+        word_delta_count: u16,    // wordDeltaCount
+        region_index_count: u16,  // regionIndexCount
+        #[count(region_index_count)]
         region_indices: Vec<u16>, // regionIndexes
 
         deltas: Vec<u8> |this, tape| { // deltaSets
@@ -53,12 +53,12 @@ impl Record {
     // Return the size of a delta set in bytes. With the high bit of the word count set, words take
     // 32 bits and other deltas 16 instead of 16 and 8.
     pub(crate) fn size(&self) -> usize {
-        let word_count = (self.short_delta_count & 0x7fff) as usize;
-        let factor = if self.short_delta_count & 0x8000 > 0 {
+        let word_count = (self.word_delta_count & 0x7fff) as usize;
+        let factor = if self.word_delta_count & 0x8000 > 0 {
             2
         } else {
             1
         };
-        factor * (word_count + self.region_count as usize)
+        factor * (word_count + self.region_index_count as usize)
     }
 }

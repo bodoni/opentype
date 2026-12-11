@@ -76,7 +76,7 @@ impl crate::value::Write for Map {
     }
 }
 
-graph! { @write Map }
+graph! { Map }
 
 #[cfg(test)]
 mod tests {

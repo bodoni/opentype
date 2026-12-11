@@ -6,7 +6,7 @@ use truetype::tables::{
 use truetype::{self, Tag};
 
 use crate::tables::{
-    ColorGlyphs, ColorPalettes, FontVariations, GlyphDefinition, GlyphPositioning,
+    AxisVariations, ColorGlyphs, ColorPalettes, FontVariations, GlyphDefinition, GlyphPositioning,
     GlyphSubstitution, GlyphVariations,
 };
 
@@ -35,6 +35,7 @@ implement! {
     b"GPOS" => GlyphPositioning,
     b"GSUB" => GlyphSubstitution,
     b"OS/2" => WindowsMetrics,
+    b"avar" => AxisVariations,
     b"cmap" => CharacterMapping,
     b"fvar" => FontVariations,
     b"glyf" => GlyphData,

@@ -2,6 +2,7 @@
 mod support;
 
 mod tables {
+    mod axis_variations;
     mod color_glyphs;
     mod color_palettes;
     mod font_variations;

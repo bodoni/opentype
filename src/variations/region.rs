@@ -101,9 +101,9 @@ mod tests {
     #[test]
     fn scalar() {
         let coordinates = |start: f32, peak: f32, end: f32| Coordinates {
-            start: q16((start * 16384.0) as i16),
-            peak: q16((peak * 16384.0) as i16),
-            end: q16((end * 16384.0) as i16),
+            start: q16::from(start),
+            peak: q16::from(peak),
+            end: q16::from(end),
         };
 
         let value = coordinates(0.0, 1.0, 1.0);

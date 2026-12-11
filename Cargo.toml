@@ -28,4 +28,4 @@ ignore-invalid-checksums = []
 [dependencies]
 postscript = "0.26"
 truetype = "0.57"
-bytewise = "0.8.2"
+bytewise = "0.8.4"

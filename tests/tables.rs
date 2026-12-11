@@ -18,5 +18,6 @@ mod tables {
         mod font;
         mod glyph;
         mod horizontal_metrics;
+        mod metrics;
     }
 }

@@ -13,3 +13,4 @@ pub use variations::Axis as AxisVariations;
 pub use variations::Font as FontVariations;
 pub use variations::Glyph as GlyphVariations;
 pub use variations::HorizontalMetrics as HorizontalMetricsVariations;
+pub use variations::Metrics as MetricsVariations;

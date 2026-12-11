@@ -2,11 +2,11 @@
 //!
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/gvar
 
-pub mod tuple;
-
 mod subset;
 
-use truetype::Result;
+use truetype::{GlyphID, Result};
+
+use crate::variations::tuple;
 
 table! {
     @define
@@ -38,6 +38,25 @@ flags! {
     pub struct Flags(u16) {
         0b0000_0000_0000_0001 => has_long_offsets,
         0b1111_1111_1111_1110 => is_invalid,
+    }
+}
+
+impl Table {
+    /// Decode the tuple variations of a glyph.
+    ///
+    /// The number of points is that of the glyph, which is the number of components in the case of
+    /// a composite glyph, plus four for the phantom points. A glyph without variation data has no
+    /// tuple variations.
+    pub fn get(&self, glyph_id: GlyphID, point_count: usize) -> Result<Vec<tuple::Variation>> {
+        match self.data.get(glyph_id as usize) {
+            Some(data) => tuple::read(
+                data,
+                self.header.axis_count,
+                &self.shared_tuples,
+                point_count,
+            ),
+            _ => Ok(vec![]),
+        }
     }
 }
 

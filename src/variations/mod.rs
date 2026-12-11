@@ -5,5 +5,6 @@
 pub mod index;
 pub mod item;
 pub mod region;
+pub mod tuple;
 
 mod subset;

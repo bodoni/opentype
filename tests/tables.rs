@@ -10,4 +10,5 @@ mod tables {
     mod glyph_positioning;
     mod glyph_substitution;
     mod glyph_variations;
+    mod horizontal_metrics_variations;
 }

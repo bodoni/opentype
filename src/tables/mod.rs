@@ -8,6 +8,7 @@ pub mod glyph_definition;
 pub mod glyph_positioning;
 pub mod glyph_substitution;
 pub mod glyph_variations;
+pub mod horizontal_metrics_variations;
 
 pub use axis_variations::Table as AxisVariations;
 pub use color_glyphs::Table as ColorGlyphs;
@@ -17,3 +18,4 @@ pub use glyph_definition::Table as GlyphDefinition;
 pub use glyph_positioning::Table as GlyphPositioning;
 pub use glyph_substitution::Table as GlyphSubstitution;
 pub use glyph_variations::Table as GlyphVariations;
+pub use horizontal_metrics_variations::Table as HorizontalMetricsVariations;

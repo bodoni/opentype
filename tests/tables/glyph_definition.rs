@@ -59,3 +59,42 @@ fn write() {
         assert_eq!(carets(&other), carets(&table));
     }
 }
+
+#[test]
+#[rustfmt::skip]
+fn variations() {
+    for (fixture, count, sums, values) in [
+        (
+            crate::support::Fixture::AdobeVFPrototypeTTF,
+            191,
+            [-118.5, -651.0],
+            [((0, 14), [0.0, 36.0]), ((1, 26), [30.0, 0.0]), ((3, 4), [9.0, 13.5])],
+        ),
+        (
+            crate::support::Fixture::KalniaGlaze,
+            283,
+            [20263.36, 5522.5],
+            [((1, 57), [2.7, 0.0]), ((2, 86), [106.7, 30.5]), ((5, 44), [408.16, 119.5])],
+        ),
+    ] {
+        let table: GlyphDefinition = ok!(Read::read(&mut crate::support::setup(fixture, Some("GDEF"))));
+        let store = ok!(table.variations());
+        for (j, coordinates) in [[0.3, 0.7], [-0.6, 0.25]].iter().enumerate() {
+            let mut other_count = 0;
+            let mut sum = 0f64;
+            for (outer, record) in store.records.iter().enumerate() {
+                for inner in 0..record.item_count {
+                    sum += ok!(store.evaluate(outer as u16, inner, coordinates)) as f64;
+                    other_count += 1;
+                }
+                assert!(store.evaluate(outer as u16, record.item_count, coordinates).is_none());
+            }
+            assert_eq!(other_count, count);
+            assert!((sum - sums[j]).abs() < 1e-2, "{} != {}", sum, sums[j]);
+            for ((outer, inner), values) in values {
+                let value = ok!(store.evaluate(outer, inner, coordinates));
+                assert!((value - values[j]).abs() < 1e-3, "{} != {}", value, values[j]);
+            }
+        }
+    }
+}

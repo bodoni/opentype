@@ -76,6 +76,25 @@ mod kalnia_glaze {
     fn write() {
         super::round_trip(crate::support::Fixture::KalniaGlaze);
     }
+
+    #[test]
+    fn variations() {
+        let table: ColorGlyphs = ok!(Read::read(&mut setup!(KalniaGlaze, "COLR")));
+        let store = ok!(table.variations.as_ref());
+        assert_eq!(store.records.len(), 1);
+        assert_eq!(store.records[0].item_count, 2);
+        for (coordinates, sum, value) in [
+            ([0.3, 0.7], -12739.28, -4547.48),
+            ([-0.6, 0.25], -819.0, 0.0),
+        ] {
+            let values = [
+                ok!(store.evaluate(0, 0, &coordinates)),
+                ok!(store.evaluate(0, 1, &coordinates)),
+            ];
+            assert!((values[0] + values[1] - sum).abs() < 1e-2);
+            assert!((values[1] - value).abs() < 1e-2);
+        }
+    }
 }
 
 mod noto_color_emoji {

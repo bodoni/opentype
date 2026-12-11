@@ -7,6 +7,38 @@ macro_rules! ok(($result:expr) => ($result.unwrap()));
 
 #[test]
 #[rustfmt::skip]
+fn evaluate() {
+    let mut table = ok!(Store::read(&mut Cursor::new(vec![
+        0, 1, // format
+        0, 0, 0, 12, // variationRegionListOffset
+        0, 1, // itemVariationDataCount
+        0, 0, 0, 28, // itemVariationDataOffsets
+        // One axis and two regions: from 0 to 1 and from -1 to 0.
+        0, 1, 0, 2,
+        0x00, 0x00, 0x40, 0x00, 0x40, 0x00,
+        0xc0, 0x00, 0xc0, 0x00, 0x00, 0x00,
+        // Long words: two items with one 32-bit and one 16-bit delta each.
+        0, 2, 0x80, 1, 0, 2, 0, 0, 0, 1,
+        0x00, 0x01, 0x00, 0x00, 0xff, 0xfe,
+        0xff, 0xff, 0xff, 0xff, 0x01, 0x00,
+    ])));
+    assert_eq!(table.evaluate(0, 0, &[0.5]), Some(32768.0));
+    assert_eq!(table.evaluate(0, 0, &[-0.5]), Some(-1.0));
+    assert_eq!(table.evaluate(0, 1, &[1.0]), Some(-1.0));
+    assert_eq!(table.evaluate(0, 1, &[-1.0]), Some(256.0));
+    // A missing coordinate is taken to be zero.
+    assert_eq!(table.evaluate(0, 1, &[]), Some(0.0));
+    // The index referring to no variation gives zero.
+    assert_eq!(table.evaluate(NO_VARIATION.0, NO_VARIATION.1, &[1.0]), Some(0.0));
+    // A missing delta set or region gives nothing.
+    assert_eq!(table.evaluate(0, 2, &[1.0]), None);
+    assert_eq!(table.evaluate(1, 0, &[1.0]), None);
+    table.records[0].region_indices[1] = 2;
+    assert_eq!(table.evaluate(0, 0, &[1.0]), None);
+}
+
+#[test]
+#[rustfmt::skip]
 fn prune() {
     let table = ok!(Store::read(&mut Cursor::new(vec![
         0, 1, // format

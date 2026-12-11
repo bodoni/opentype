@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use opentype::layout::context::{ChainedRecord, Record as Context};
 use opentype::layout::correction::{self, Visit};
 use opentype::layout::{Class, Directory};
-use opentype::tables::glyph_definition::Table as Definition;
-use opentype::tables::glyph_positioning::{Type as Positioning, adjustment};
-use opentype::tables::glyph_substitution::Type as Substitution;
+use opentype::tables::glyph::definition::Table as Definition;
+use opentype::tables::glyph::positioning::{Type as Positioning, adjustment};
+use opentype::tables::glyph::substitution::Type as Substitution;
 use opentype::tables::{ColorGlyphs, GlyphDefinition, GlyphPositioning, GlyphSubstitution};
 use opentype::truetype::GlyphID;
 use opentype::truetype::glyph::{Mapping, Remap};
@@ -424,7 +424,7 @@ fn mappings(glyph_ids: &BTreeSet<GlyphID>) -> [Mapping; 2] {
 
 // Describe the paint of a glyph, expanding the layers it refers to and mapping the glyphs.
 fn paints(table: &ColorGlyphs, glyph_id: GlyphID, map: &dyn Fn(GlyphID) -> GlyphID) -> String {
-    use opentype::tables::color_glyphs::{Header, paint};
+    use opentype::tables::color::glyphs::{Header, paint};
 
     fn describe(
         table: &ColorGlyphs,

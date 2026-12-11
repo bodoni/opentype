@@ -8,10 +8,10 @@ table! {
     /// Variation regions.
     pub struct Records { // VariationRegionList
         axis_count: u16,   // axisCount
-        region_count: u16, // regionCount
+        record_count: u16, // regionCount
 
         records: Vec<Record> |this, tape| { // variationRegions
-            (0..this.region_count)
+            (0..this.record_count)
                 .map(|_| {
                     Ok(Record {
                         coordinates: tape.take_given(this.axis_count as usize)?,

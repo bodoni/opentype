@@ -8,7 +8,7 @@ use crate::layout::context::{self, rule};
 use crate::layout::{class, coverage, directory};
 
 // A mapping from original classes to new ones.
-pub(crate) type Classes = BTreeMap<u16, u16>;
+pub type Classes = BTreeMap<u16, u16>;
 
 impl coverage::Record {
     // Remap the glyphs and return the original coverage indices of the glyphs kept, in order.
@@ -244,7 +244,7 @@ impl<T: Remap> Remap for directory::Table<T> {
 
 // Remap a coverage and the values aligned with it, dropping the values of dropped glyphs and
 // those for which `keep`, which can remap a value, returns false.
-pub(crate) fn aligned<T, F>(
+pub fn aligned<T, F>(
     coverage: &mut crate::layout::coverage::Record,
     values: &mut Vec<T>,
     mapping: &Mapping,
@@ -273,12 +273,12 @@ pub(crate) fn aligned<T, F>(
 
 // Convert a count, which cannot overflow when values are dropped.
 #[inline]
-pub(crate) fn count<T: TryFrom<usize> + Default>(value: usize) -> T {
+pub fn count<T: TryFrom<usize> + Default>(value: usize) -> T {
     T::try_from(value).unwrap_or_default()
 }
 
 // Keep the values at the given increasing indices.
-pub(crate) fn retain<T>(values: &mut Vec<T>, indices: &[usize]) {
+pub fn retain<T>(values: &mut Vec<T>, indices: &[usize]) {
     let mut indices = indices.iter().copied().peekable();
     let mut index = 0;
     values.retain(|_| {

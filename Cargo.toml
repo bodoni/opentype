@@ -17,12 +17,11 @@ exclude = ["tests/fixtures/*"]
 
 [features]
 default-language = []
-# https://github.com/google/fonts/issues/6888
+# See Londrina Solid in Google Fonts.
 ignore-incomplete-directories = []
-# https://github.com/google/fonts/issues/6894
+# See Noto Sans in Google Fonts.
 ignore-incomplete-marks = []
-# https://github.com/google/fonts/issues/6892
-# https://github.com/google/fonts/issues/6893
+# See Kaushan Script in Google Fonts.
 ignore-invalid-checksums = []
 # See Decovar Alpha in Google Fonts.
 ignore-invalid-record-sizes = []

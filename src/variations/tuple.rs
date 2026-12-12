@@ -148,61 +148,6 @@ pub fn apply(
     Ok(values)
 }
 
-// Infer the deltas of the points of a contour that are not mentioned from the ones that are.
-fn infer(deltas: &mut [(f32, f32)], mentioned: &[bool], points: &[(f32, f32)]) {
-    let count = points.len();
-    let first = match mentioned.iter().position(|value| *value) {
-        Some(first) => first,
-        _ => return,
-    };
-    let mut previous = first;
-    for offset in 1..=count {
-        let next = (first + offset) % count;
-        if !mentioned[next] {
-            continue;
-        }
-        let mut i = (previous + 1) % count;
-        while i != next {
-            deltas[i] = (
-                interpolate(
-                    points[i].0,
-                    (points[previous].0, deltas[previous].0),
-                    (points[next].0, deltas[next].0),
-                ),
-                interpolate(
-                    points[i].1,
-                    (points[previous].1, deltas[previous].1),
-                    (points[next].1, deltas[next].1),
-                ),
-            );
-            i = (i + 1) % count;
-        }
-        previous = next;
-    }
-}
-
-// Interpolate the delta of a coordinate given the coordinates and deltas of its neighbors.
-fn interpolate(coordinate: f32, one: (f32, f32), other: (f32, f32)) -> f32 {
-    let ((start, start_delta), (end, end_delta)) = if one.0 <= other.0 {
-        (one, other)
-    } else {
-        (other, one)
-    };
-    if start == end {
-        if start_delta == end_delta {
-            start_delta
-        } else {
-            0.0
-        }
-    } else if coordinate <= start {
-        start_delta
-    } else if coordinate >= end {
-        end_delta
-    } else {
-        start_delta + (coordinate - start) * (end_delta - start_delta) / (end - start)
-    }
-}
-
 // Read tuple variations given the number of points that deltas apply to when no point numbers are
 // given.
 pub(crate) fn read(
@@ -279,6 +224,61 @@ pub(crate) fn read(
         record.y_deltas = read_deltas(&mut tape, count)?;
     }
     Ok(records)
+}
+
+// Infer the deltas of the points of a contour that are not mentioned from the ones that are.
+fn infer(deltas: &mut [(f32, f32)], mentioned: &[bool], points: &[(f32, f32)]) {
+    let count = points.len();
+    let first = match mentioned.iter().position(|value| *value) {
+        Some(first) => first,
+        _ => return,
+    };
+    let mut previous = first;
+    for offset in 1..=count {
+        let next = (first + offset) % count;
+        if !mentioned[next] {
+            continue;
+        }
+        let mut i = (previous + 1) % count;
+        while i != next {
+            deltas[i] = (
+                interpolate(
+                    points[i].0,
+                    (points[previous].0, deltas[previous].0),
+                    (points[next].0, deltas[next].0),
+                ),
+                interpolate(
+                    points[i].1,
+                    (points[previous].1, deltas[previous].1),
+                    (points[next].1, deltas[next].1),
+                ),
+            );
+            i = (i + 1) % count;
+        }
+        previous = next;
+    }
+}
+
+// Interpolate the delta of a coordinate given the coordinates and deltas of its neighbors.
+fn interpolate(coordinate: f32, one: (f32, f32), other: (f32, f32)) -> f32 {
+    let ((start, start_delta), (end, end_delta)) = if one.0 <= other.0 {
+        (one, other)
+    } else {
+        (other, one)
+    };
+    if start == end {
+        if start_delta == end_delta {
+            start_delta
+        } else {
+            0.0
+        }
+    } else if coordinate <= start {
+        start_delta
+    } else if coordinate >= end {
+        end_delta
+    } else {
+        start_delta + (coordinate - start) * (end_delta - start_delta) / (end - start)
+    }
 }
 
 // Read packed deltas.

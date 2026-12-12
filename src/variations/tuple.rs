@@ -30,6 +30,8 @@ impl crate::value::Write for Record {
     }
 }
 
+macro_rules! reject(() => (raise!("found a malformed tuple variation store")));
+
 /// A tuple variation.
 ///
 /// The intermediate tuples are the start and end of the region, which are implied by the peak when
@@ -70,9 +72,136 @@ impl Variation {
         }
         scalar
     }
+
+    /// Compute the deltas of all points.
+    ///
+    /// The points are those of the glyph at the default position followed by the phantom ones, and
+    /// the end points are the indices of the last points of the contours. In the case of a
+    /// composite glyph, the points stand for the components, and there are no contours. The deltas
+    /// of the points of a contour that are not mentioned are inferred from the mentioned ones, and
+    /// they are zero elsewhere. The deltas are not scaled.
+    pub fn deltas(&self, points: &[(f32, f32)], end_points: &[u16]) -> Result<Vec<(f32, f32)>> {
+        let point_count = points.len();
+        if self.x_deltas.len() != self.y_deltas.len() {
+            reject!();
+        }
+        let values = self
+            .x_deltas
+            .iter()
+            .zip(self.y_deltas.iter())
+            .map(|(x, y)| (*x as f32, *y as f32));
+        let point_indices = match self.point_indices {
+            Some(ref point_indices) => point_indices,
+            _ if self.x_deltas.len() == point_count => return Ok(values.collect()),
+            _ => reject!(),
+        };
+        if point_indices.len() != self.x_deltas.len() {
+            reject!();
+        }
+        let mut deltas = vec![(0.0, 0.0); point_count];
+        let mut mentioned = vec![false; point_count];
+        for (index, value) in point_indices.iter().zip(values) {
+            let index = *index as usize;
+            if index >= point_count {
+                reject!();
+            }
+            deltas[index] = value;
+            mentioned[index] = true;
+        }
+        let mut start = 0;
+        for end in end_points.iter().map(|end| *end as usize + 1) {
+            if end <= start || end > point_count {
+                reject!();
+            }
+            infer(
+                &mut deltas[start..end],
+                &mentioned[start..end],
+                &points[start..end],
+            );
+            start = end;
+        }
+        Ok(deltas)
+    }
 }
 
-macro_rules! reject(() => (raise!("found a malformed tuple variation store")));
+/// Move points to a position given by normalized coordinates.
+///
+/// The points and end points are as in `Variation::deltas`, and the coordinates are as in
+/// `Variation::scalar`.
+pub fn apply(
+    variations: &[Variation],
+    coordinates: &[f32],
+    points: &[(f32, f32)],
+    end_points: &[u16],
+) -> Result<Vec<(f32, f32)>> {
+    let mut values = points.to_vec();
+    for variation in variations {
+        let scalar = variation.scalar(coordinates);
+        if scalar == 0.0 {
+            continue;
+        }
+        for (value, delta) in values.iter_mut().zip(variation.deltas(points, end_points)?) {
+            value.0 += scalar * delta.0;
+            value.1 += scalar * delta.1;
+        }
+    }
+    Ok(values)
+}
+
+// Infer the deltas of the points of a contour that are not mentioned from the ones that are.
+fn infer(deltas: &mut [(f32, f32)], mentioned: &[bool], points: &[(f32, f32)]) {
+    let count = points.len();
+    let first = match mentioned.iter().position(|value| *value) {
+        Some(first) => first,
+        _ => return,
+    };
+    let mut previous = first;
+    for offset in 1..=count {
+        let next = (first + offset) % count;
+        if !mentioned[next] {
+            continue;
+        }
+        let mut i = (previous + 1) % count;
+        while i != next {
+            deltas[i] = (
+                interpolate(
+                    points[i].0,
+                    (points[previous].0, deltas[previous].0),
+                    (points[next].0, deltas[next].0),
+                ),
+                interpolate(
+                    points[i].1,
+                    (points[previous].1, deltas[previous].1),
+                    (points[next].1, deltas[next].1),
+                ),
+            );
+            i = (i + 1) % count;
+        }
+        previous = next;
+    }
+}
+
+// Interpolate the delta of a coordinate given the coordinates and deltas of its neighbors.
+fn interpolate(coordinate: f32, one: (f32, f32), other: (f32, f32)) -> f32 {
+    let ((start, start_delta), (end, end_delta)) = if one.0 <= other.0 {
+        (one, other)
+    } else {
+        (other, one)
+    };
+    if start == end {
+        if start_delta == end_delta {
+            start_delta
+        } else {
+            0.0
+        }
+    } else if coordinate <= start {
+        start_delta
+    } else if coordinate >= end {
+        end_delta
+    } else {
+        start_delta + (coordinate - start) * (end_delta - start_delta) / (end - start)
+    }
+}
 
 // Read tuple variations given the number of points that deltas apply to when no point numbers are
 // given.
@@ -220,4 +349,117 @@ fn read_point_indices<T: Read>(tape: &mut T) -> Result<Option<Vec<u16>>> {
         }
     }
     Ok(Some(values))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Variation;
+
+    fn variation(point_indices: &[u16], deltas: &[(i16, i16)]) -> Variation {
+        Variation {
+            point_indices: Some(point_indices.to_vec()),
+            x_deltas: deltas.iter().map(|delta| delta.0).collect(),
+            y_deltas: deltas.iter().map(|delta| delta.1).collect(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn deltas() {
+        let points = [
+            (0.0, 0.0),
+            (50.0, 0.0),
+            (100.0, 0.0),
+            (150.0, 100.0),
+            (100.0, 100.0),
+            (0.0, 100.0),
+            (10.0, 10.0),
+            (20.0, 10.0),
+            (20.0, 20.0),
+            (0.0, 0.0),
+            (200.0, 0.0),
+            (0.0, 0.0),
+            (0.0, 0.0),
+        ];
+        let end_points = [5, 8];
+
+        // The first contour has two points mentioned, and the second has none.
+        let deltas = variation(&[0, 2, 10], &[(10, 4), (30, 8), (7, 0)])
+            .deltas(&points, &end_points)
+            .unwrap();
+        assert_eq!(
+            deltas,
+            [
+                (10.0, 4.0),
+                (20.0, 0.0),
+                (30.0, 8.0),
+                (30.0, 0.0),
+                (30.0, 0.0),
+                (10.0, 0.0),
+                (0.0, 0.0),
+                (0.0, 0.0),
+                (0.0, 0.0),
+                (0.0, 0.0),
+                (7.0, 0.0),
+                (0.0, 0.0),
+                (0.0, 0.0),
+            ],
+        );
+
+        // A single point mentioned moves the whole contour.
+        let deltas = variation(&[7], &[(3, -2)])
+            .deltas(&points, &end_points)
+            .unwrap();
+        assert!(deltas[..6].iter().all(|delta| *delta == (0.0, 0.0)));
+        assert!(deltas[6..9].iter().all(|delta| *delta == (3.0, -2.0)));
+        assert!(deltas[9..].iter().all(|delta| *delta == (0.0, 0.0)));
+
+        // The components of a composite glyph are not inferred.
+        let deltas = variation(&[1], &[(3, -2)])
+            .deltas(&points[..6], &[])
+            .unwrap();
+        assert_eq!(deltas[1], (3.0, -2.0));
+        assert_eq!(
+            deltas.iter().filter(|delta| **delta != (0.0, 0.0)).count(),
+            1
+        );
+
+        assert!(
+            variation(&[13], &[(1, 1)])
+                .deltas(&points, &end_points)
+                .is_err()
+        );
+        assert!(
+            variation(&[0], &[(1, 1)])
+                .deltas(&points, &[5, 13])
+                .is_err()
+        );
+        assert!(variation(&[0], &[(1, 1)]).deltas(&points, &[5, 5]).is_err());
+        let mut all = variation(&[], &[(1, 1); 12]);
+        all.point_indices = None;
+        assert!(all.deltas(&points, &end_points).is_err());
+    }
+
+    #[test]
+    fn apply() {
+        let points = [(0.0, 0.0), (50.0, 0.0), (100.0, 0.0), (0.0, 0.0)];
+        let mut one = variation(&[0, 2], &[(10, 0), (30, 0)]);
+        one.peak.coordinates = vec![truetype::q16::from(1.0)];
+        let mut other = variation(&[], &[(0, 8); 4]);
+        other.point_indices = None;
+        other.peak.coordinates = vec![truetype::q16::from(-1.0)];
+        let variations = [one, other];
+        assert_eq!(
+            super::apply(&variations, &[0.5], &points, &[2]).unwrap(),
+            [(5.0, 0.0), (60.0, 0.0), (115.0, 0.0), (0.0, 0.0)],
+        );
+        assert_eq!(
+            super::apply(&variations, &[-1.0], &points, &[2]).unwrap(),
+            [(0.0, 8.0), (50.0, 8.0), (100.0, 8.0), (0.0, 8.0)],
+        );
+        assert_eq!(
+            super::apply(&variations, &[0.0], &points, &[2]).unwrap(),
+            points
+        );
+    }
 }

@@ -8,6 +8,100 @@ use crate::support::Fixture;
 
 #[test]
 #[rustfmt::skip]
+fn apply() {
+    use opentype::File;
+    use opentype::variations::tuple;
+    use truetype::tables::glyph_data::description::Record;
+    use truetype::tables::{FontHeader, GlyphData, GlyphMapping, MaximumProfile};
+
+    for (fixture, inferred_count, sums) in [
+        (
+            Fixture::AdobeVFPrototypeTTF,
+            185,
+            [
+                ([0.3, 0.7], [48480.37, -11129.09, 107677.71, 55020.81]),
+                ([-0.6, 0.25], [-21854.22, 8910.47, 118453.08, 97713.9]),
+            ],
+        ),
+        (
+            Fixture::Gingham,
+            0,
+            [
+                ([0.3, 0.7], [83647.33, 574.55, 83655.47, 11048.49]),
+                ([-0.6, 0.25], [28563.25, -254.5, 28563.25, 1791.5]),
+            ],
+        ),
+        (
+            Fixture::KalniaGlaze,
+            761,
+            [
+                ([0.3, 0.7], [4111429.04, -17831.94, 4274751.08, 283027.69]),
+                ([-0.6, 0.25], [1179894.07, -9661.74, 1224199.27, 37419.56]),
+            ],
+        ),
+    ] {
+        let mut tape = crate::support::setup(fixture, None);
+        let file = ok!(File::read(&mut tape));
+        let font_header = ok!(ok!(file[0].take::<_, FontHeader>(&mut tape)));
+        let maximum_profile = ok!(ok!(file[0].take::<_, MaximumProfile>(&mut tape)));
+        let glyph_mapping = ok!(ok!(file[0].take_given::<_, GlyphMapping, _>(
+            &mut tape,
+            (&font_header, &maximum_profile),
+        )));
+        let glyph_data = ok!(ok!(file[0].take_given::<_, GlyphData, _>(&mut tape, &glyph_mapping)));
+        let table = ok!(ok!(file[0].take::<_, GlyphVariations>(&mut tape)));
+
+        let mut other_inferred_count = 0;
+        let mut other_sums = [[0f64; 4]; 2];
+        for (glyph_id, glyph) in glyph_data.iter().enumerate() {
+            let (mut points, end_points) = match glyph.as_ref().map(|glyph| &glyph.description) {
+                Some(Record::Simple(description)) => {
+                    let mut sum = (0.0, 0.0);
+                    let points = description
+                        .x
+                        .iter()
+                        .zip(description.y.iter())
+                        .map(|(x, y)| {
+                            sum = (sum.0 + *x as f32, sum.1 + *y as f32);
+                            sum
+                        })
+                        .collect::<Vec<_>>();
+                    (points, description.end_points.clone())
+                }
+                Some(Record::Composite(description)) => {
+                    (vec![(0.0, 0.0); description.components.len()], vec![])
+                }
+                _ => (vec![], vec![]),
+            };
+            points.extend([(0.0, 0.0); 4]);
+            let variations = ok!(table.get(glyph_id as u16, points.len()));
+            other_inferred_count += variations
+                .iter()
+                .filter(|variation| variation.point_indices.is_some())
+                .count();
+            for (i, (coordinates, _)) in sums.iter().enumerate() {
+                let values = ok!(tuple::apply(&variations, coordinates, &points, &end_points));
+                assert_eq!(values.len(), points.len());
+                for (value, point) in values.iter().zip(points.iter()) {
+                    let delta = ((value.0 - point.0) as f64, (value.1 - point.1) as f64);
+                    other_sums[i][0] += delta.0;
+                    other_sums[i][1] += delta.1;
+                    other_sums[i][2] += delta.0.abs();
+                    other_sums[i][3] += delta.1.abs();
+                }
+            }
+        }
+        assert_eq!(other_inferred_count, inferred_count);
+        for ((_, sums), other_sums) in sums.iter().zip(other_sums.iter()) {
+            for (one, other) in sums.iter().zip(other_sums.iter()) {
+                assert!((one - other).abs() < 1e-5 * one.abs().max(1e5), "{one} != {other}");
+            }
+        }
+    }
+}
+
+#[test]
+#[rustfmt::skip]
 fn get() {
     use opentype::File;
     use truetype::tables::glyph_data::description::Record;

@@ -7,6 +7,8 @@ use truetype::{Result, q16};
 use crate::tape::Read;
 use crate::variations::region::Coordinates;
 
+macro_rules! reject(() => (raise!("found a malformed tuple variation store")));
+
 table! {
     @define
     /// A tuple record.
@@ -30,8 +32,6 @@ impl crate::value::Write for Record {
     }
 }
 
-macro_rules! reject(() => (raise!("found a malformed tuple variation store")));
-
 /// A tuple variation.
 ///
 /// The intermediate tuples are the start and end of the region, which are implied by the peak when
@@ -48,31 +48,6 @@ pub struct Variation { // TupleVariationHeader
 }
 
 impl Variation {
-    /// Compute the scalar of the deltas given normalized coordinates.
-    ///
-    /// The coordinates are given per axis in the order of the font-variations table, and the
-    /// missing ones are taken to be zero. The scalar is zero outside the region, one at the peak,
-    /// and in between otherwise.
-    pub fn scalar(&self, coordinates: &[f32]) -> f32 {
-        let mut scalar = 1.0;
-        for (i, peak) in self.peak.coordinates.iter().enumerate() {
-            let bounds = self.intermediate.as_ref().and_then(|(start, end)| {
-                Some((*start.coordinates.get(i)?, *end.coordinates.get(i)?))
-            });
-            let (start, end) = bounds.unwrap_or((q16(peak.0.min(0)), q16(peak.0.max(0))));
-            let region = Coordinates {
-                start,
-                peak: *peak,
-                end,
-            };
-            scalar *= region.scalar(coordinates.get(i).copied().unwrap_or(0.0));
-            if scalar == 0.0 {
-                break;
-            }
-        }
-        scalar
-    }
-
     /// Compute the deltas of all points.
     ///
     /// The points are those of the glyph at the default position followed by the phantom ones, and
@@ -121,6 +96,31 @@ impl Variation {
             start = end;
         }
         Ok(deltas)
+    }
+
+    /// Compute the scalar of the deltas given normalized coordinates.
+    ///
+    /// The coordinates are given per axis in the order of the font-variations table, and the
+    /// missing ones are taken to be zero. The scalar is zero outside the region, one at the peak,
+    /// and in between otherwise.
+    pub fn scalar(&self, coordinates: &[f32]) -> f32 {
+        let mut scalar = 1.0;
+        for (i, peak) in self.peak.coordinates.iter().enumerate() {
+            let bounds = self.intermediate.as_ref().and_then(|(start, end)| {
+                Some((*start.coordinates.get(i)?, *end.coordinates.get(i)?))
+            });
+            let (start, end) = bounds.unwrap_or((q16(peak.0.min(0)), q16(peak.0.max(0))));
+            let region = Coordinates {
+                start,
+                peak: *peak,
+                end,
+            };
+            scalar *= region.scalar(coordinates.get(i).copied().unwrap_or(0.0));
+            if scalar == 0.0 {
+                break;
+            }
+        }
+        scalar
     }
 }
 
@@ -355,13 +355,27 @@ fn read_point_indices<T: Read>(tape: &mut T) -> Result<Option<Vec<u16>>> {
 mod tests {
     use super::Variation;
 
-    fn variation(point_indices: &[u16], deltas: &[(i16, i16)]) -> Variation {
-        Variation {
-            point_indices: Some(point_indices.to_vec()),
-            x_deltas: deltas.iter().map(|delta| delta.0).collect(),
-            y_deltas: deltas.iter().map(|delta| delta.1).collect(),
-            ..Default::default()
-        }
+    #[test]
+    fn apply() {
+        let points = [(0.0, 0.0), (50.0, 0.0), (100.0, 0.0), (0.0, 0.0)];
+        let mut one = variation(&[0, 2], &[(10, 0), (30, 0)]);
+        one.peak.coordinates = vec![truetype::q16::from(1.0)];
+        let mut other = variation(&[], &[(0, 8); 4]);
+        other.point_indices = None;
+        other.peak.coordinates = vec![truetype::q16::from(-1.0)];
+        let variations = [one, other];
+        assert_eq!(
+            super::apply(&variations, &[0.5], &points, &[2]).unwrap(),
+            [(5.0, 0.0), (60.0, 0.0), (115.0, 0.0), (0.0, 0.0)],
+        );
+        assert_eq!(
+            super::apply(&variations, &[-1.0], &points, &[2]).unwrap(),
+            [(0.0, 8.0), (50.0, 8.0), (100.0, 8.0), (0.0, 8.0)],
+        );
+        assert_eq!(
+            super::apply(&variations, &[0.0], &points, &[2]).unwrap(),
+            points
+        );
     }
 
     #[test]
@@ -440,26 +454,12 @@ mod tests {
         assert!(all.deltas(&points, &end_points).is_err());
     }
 
-    #[test]
-    fn apply() {
-        let points = [(0.0, 0.0), (50.0, 0.0), (100.0, 0.0), (0.0, 0.0)];
-        let mut one = variation(&[0, 2], &[(10, 0), (30, 0)]);
-        one.peak.coordinates = vec![truetype::q16::from(1.0)];
-        let mut other = variation(&[], &[(0, 8); 4]);
-        other.point_indices = None;
-        other.peak.coordinates = vec![truetype::q16::from(-1.0)];
-        let variations = [one, other];
-        assert_eq!(
-            super::apply(&variations, &[0.5], &points, &[2]).unwrap(),
-            [(5.0, 0.0), (60.0, 0.0), (115.0, 0.0), (0.0, 0.0)],
-        );
-        assert_eq!(
-            super::apply(&variations, &[-1.0], &points, &[2]).unwrap(),
-            [(0.0, 8.0), (50.0, 8.0), (100.0, 8.0), (0.0, 8.0)],
-        );
-        assert_eq!(
-            super::apply(&variations, &[0.0], &points, &[2]).unwrap(),
-            points
-        );
+    fn variation(point_indices: &[u16], deltas: &[(i16, i16)]) -> Variation {
+        Variation {
+            point_indices: Some(point_indices.to_vec()),
+            x_deltas: deltas.iter().map(|delta| delta.0).collect(),
+            y_deltas: deltas.iter().map(|delta| delta.1).collect(),
+            ..Default::default()
+        }
     }
 }

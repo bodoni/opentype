@@ -36,7 +36,7 @@ impl Builder {
     /// Write the tables as a font.
     ///
     /// The table records are sorted by tag, and the checksums are computed.
-    pub fn build<T>(&self, tape: &mut T) -> Result<()>
+    pub fn write<T>(&self, tape: &mut T) -> Result<()>
     where
         T: crate::tape::Read + crate::tape::Write,
     {

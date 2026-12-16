@@ -45,7 +45,7 @@ fn read_corrupted() {
 }
 
 #[test]
-fn build() {
+fn write() {
     for mut tape in [
         setup!(AdobeVFPrototypeCFF),
         setup!(AdobeVFPrototypeTTF),
@@ -55,9 +55,9 @@ fn build() {
     ] {
         let builder = ok!(Builder::read(&mut tape));
         let mut tape = Cursor::new(vec![]);
-        ok!(builder.build(&mut tape));
+        ok!(builder.write(&mut tape));
         // The checksums are verified when reading. The one of the font, which is in the font
-        // header, depends on where the builder are.
+        // header, depends on where the tables are.
         tape.set_position(0);
         let other = ok!(Builder::read(&mut tape));
         assert_eq!(other.version, builder.version);
@@ -108,7 +108,7 @@ fn update() {
     assert_eq!(ok!(builder.tables.last()), &(Tag(*b"test"), vec![6, 7, 8]));
 
     let mut tape = Cursor::new(vec![]);
-    ok!(builder.build(&mut tape));
+    ok!(builder.write(&mut tape));
     tape.set_position(0);
     let other = ok!(Builder::read(&mut tape));
     assert!(other.get(b"GPOS").is_none());
@@ -124,7 +124,7 @@ fn update() {
             .map(|(_, value)| value)
             .collect::<Vec<_>>(),
     );
-    // The builder are read as usual from the font written.
+    // The tables are read as usual from the font written.
     tape.set_position(0);
     let file = ok!(File::read(&mut tape));
     let _ = ok!(ok!(file[0].take::<_, FontHeader>(&mut tape)));

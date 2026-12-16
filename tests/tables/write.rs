@@ -4,8 +4,6 @@ use opentype::tables::{ColorGlyphs, GlyphDefinition, GlyphPositioning, GlyphSubs
 use opentype::truetype::tables::{CharacterMapping, Names};
 use opentype::{File, Table};
 
-macro_rules! ok(($result:expr) => ($result.unwrap()));
-
 #[test]
 fn character_mapping() {
     deterministic::<CharacterMapping>();
@@ -44,7 +42,7 @@ where
     T: Table + opentype::value::Read + opentype::value::Write,
 {
     let mut count = 0;
-    for path in fixtures() {
+    for path in crate::support::fixtures() {
         let results = std::thread::scope(|scope| {
             let threads = (0..4)
                 .map(|_| scope.spawn(|| write::<T>(&path)))
@@ -64,20 +62,6 @@ where
         count += 1;
     }
     assert!(count > 0);
-}
-
-fn fixtures() -> Vec<PathBuf> {
-    let mut paths = ok!(std::fs::read_dir("tests/fixtures"))
-        .map(|entry| ok!(entry).path())
-        .filter(|path| {
-            matches!(
-                path.extension().and_then(|value| value.to_str()),
-                Some("otf" | "ttf"),
-            )
-        })
-        .collect::<Vec<_>>();
-    paths.sort();
-    paths
 }
 
 fn write<T>(path: &PathBuf) -> Option<Vec<u8>>

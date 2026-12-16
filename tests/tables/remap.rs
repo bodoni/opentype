@@ -15,8 +15,6 @@ use opentype::truetype::tables::CharacterMapping;
 use opentype::value::{Read, Write};
 use opentype::{File, Table};
 
-macro_rules! ok(($result:expr) => ($result.unwrap()));
-
 // A delta set with the regions it applies to and the size of its deltas.
 type Deltas = (Vec<u16>, u16, Vec<u8>);
 
@@ -26,7 +24,7 @@ type Glyphs = [(GlyphID, GlyphID)];
 #[test]
 fn color_glyphs() {
     let mut count = 0;
-    for path in fixtures() {
+    for path in crate::support::fixtures() {
         let Some(table) = take::<ColorGlyphs>(&path) else {
             continue;
         };
@@ -371,20 +369,6 @@ fn expand_chained(context: &ChainedRecord, glyphs: &Glyphs) -> Vec<String> {
     values
 }
 
-fn fixtures() -> Vec<PathBuf> {
-    let mut paths = ok!(std::fs::read_dir("tests/fixtures"))
-        .map(|entry| ok!(entry).path())
-        .filter(|path| {
-            matches!(
-                path.extension().and_then(|value| value.to_str()),
-                Some("otf" | "ttf"),
-            )
-        })
-        .collect::<Vec<_>>();
-    paths.sort();
-    paths
-}
-
 // Return the glyphs covered and in a class, by the identifiers to report them by.
 fn first(
     glyphs: &Glyphs,
@@ -503,7 +487,7 @@ fn request<T: IntoIterator<Item = u32>>(path: &PathBuf, codes: T) -> Option<BTre
 
 // Return the glyphs of the printable ASCII characters of each fixture.
 fn requests() -> Vec<(PathBuf, BTreeSet<GlyphID>)> {
-    fixtures()
+    crate::support::fixtures()
         .into_iter()
         .filter_map(|path| {
             let glyph_ids = request(&path, 0x20..0x7f)?;

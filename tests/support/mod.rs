@@ -109,6 +109,21 @@ impl Fixture {
     }
 }
 
+// Return the paths to all the fixtures in the order of their names.
+pub fn fixtures() -> Vec<PathBuf> {
+    let mut paths = ok!(std::fs::read_dir("tests/fixtures"))
+        .map(|entry| ok!(entry).path())
+        .filter(|path| {
+            matches!(
+                path.extension().and_then(|value| value.to_str()),
+                Some("otf" | "ttf"),
+            )
+        })
+        .collect::<Vec<_>>();
+    paths.sort();
+    paths
+}
+
 // Read a table of a fixture, write it, check that it reads back equivalent to the original one,
 // ignoring offsets, and check that writing it again gives the same.
 pub fn round_trip<T>(fixture: Fixture, table: &str)

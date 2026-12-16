@@ -13,6 +13,8 @@ mod tables {
         mod substitution;
     }
 
+    mod remap;
+
     mod variations {
         mod axis;
         mod font;
@@ -20,4 +22,6 @@ mod tables {
         mod horizontal_metrics;
         mod metrics;
     }
+
+    mod write;
 }

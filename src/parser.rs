@@ -1,15 +1,15 @@
 use truetype::tables::Offsets;
 
 use crate::tape::Read;
-use crate::{Result, Table};
+use crate::{Builder, Result, Table};
 
-/// A font in a font file.
-pub struct Font {
+/// A parser of a font.
+pub struct Parser {
     /// The offset table.
     pub offsets: Offsets,
 }
 
-impl Font {
+impl Parser {
     /// Read a font.
     #[inline]
     pub fn read<T>(tape: &mut T) -> Result<Self>
@@ -46,6 +46,23 @@ impl Font {
         Ok(None)
     }
 
+    /// Read all the tables into a builder.
+    pub fn builder<T>(&self, tape: &mut T) -> Result<Builder>
+    where
+        T: crate::tape::Read,
+    {
+        let mut builder = Builder::new(self.offsets.version.into());
+        for record in &self.offsets.records {
+            #[cfg(not(feature = "ignore-invalid-checksums"))]
+            if record.checksum != record.checksum(tape)? {
+                raise!("found a malformed font table with {:?}", record.tag);
+            }
+            Read::jump(tape, record.offset as u64)?;
+            builder.insert(&record.tag.0, tape.take_bytes(record.size as usize)?);
+        }
+        Ok(builder)
+    }
+
     /// Read a table.
     #[inline]
     pub fn take<T, U>(&self, tape: &mut T) -> Result<Option<U>>
@@ -70,7 +87,7 @@ impl Font {
     }
 }
 
-impl crate::value::Read for Font {
+impl crate::value::Read for Parser {
     #[inline]
     fn read<T: crate::tape::Read>(tape: &mut T) -> Result<Self> {
         Ok(Self {

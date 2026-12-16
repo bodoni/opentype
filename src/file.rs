@@ -1,12 +1,12 @@
 use truetype::Tag;
 
 use crate::tape::Read;
-use crate::{Font, Result};
+use crate::{Parser, Result};
 
 /// A font file.
 pub struct File {
-    /// The fonts.
-    pub fonts: Vec<Font>,
+    /// The parsers of the fonts.
+    pub fonts: Vec<Parser>,
 }
 
 impl File {
@@ -16,9 +16,9 @@ impl File {
             raise!("found a TrueType collection, which is not supported yet");
         }
         Ok(File {
-            fonts: vec![Font::read(tape)?],
+            fonts: vec![Parser::read(tape)?],
         })
     }
 }
 
-dereference! { File::fonts => [Font] }
+dereference! { File::fonts => [Parser] }

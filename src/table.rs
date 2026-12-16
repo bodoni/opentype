@@ -1,7 +1,7 @@
 use postscript::{self, compact1::FontSet};
 use truetype::tables::{
     CharacterMapping, FontHeader, GlyphData, GlyphMapping, HorizontalHeader, HorizontalMetrics,
-    MaximumProfile, Names, PostScript, WindowsMetrics,
+    Kerning, MaximumProfile, Names, PostScript, WindowsMetrics,
 };
 use truetype::{self, Tag};
 
@@ -45,6 +45,7 @@ implement! {
     b"head" => FontHeader,
     b"hhea" => HorizontalHeader,
     b"hmtx" => HorizontalMetrics,
+    b"kern" => Kerning,
     b"loca" => GlyphMapping,
     b"maxp" => MaximumProfile,
     b"name" => Names,

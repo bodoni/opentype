@@ -42,14 +42,16 @@ pub mod layout;
 pub mod tables;
 pub mod variations;
 
+mod builder;
 mod file;
-mod font;
+mod parser;
 mod table;
 
 pub use bytewise::{Error, Result, graph, tape, value, walue};
 
+pub use builder::Builder;
 pub use file::File;
-pub use font::Font;
+pub use parser::Parser;
 pub use table::Table;
 
 /// Check if a tag is recognized.

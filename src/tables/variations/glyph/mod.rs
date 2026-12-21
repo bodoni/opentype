@@ -4,6 +4,9 @@
 
 mod subset;
 
+#[cfg(test)]
+mod tests;
+
 use truetype::{GlyphID, Result};
 
 use crate::variations::tuple;

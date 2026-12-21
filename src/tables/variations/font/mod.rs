@@ -5,6 +5,9 @@
 pub mod axis;
 pub mod instance;
 
+#[cfg(test)]
+mod tests;
+
 use truetype::Result;
 
 table! {

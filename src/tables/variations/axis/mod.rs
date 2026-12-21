@@ -4,6 +4,9 @@
 
 pub mod segment;
 
+#[cfg(test)]
+mod tests;
+
 use bytewise::offset::Offset32;
 
 use crate::Result;

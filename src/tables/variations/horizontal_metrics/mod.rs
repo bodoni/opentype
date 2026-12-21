@@ -2,6 +2,9 @@
 //!
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/hvar
 
+#[cfg(test)]
+mod tests;
+
 use bytewise::offset::Offset32;
 use truetype::GlyphID;
 

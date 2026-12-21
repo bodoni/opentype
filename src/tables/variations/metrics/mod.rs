@@ -2,6 +2,9 @@
 //!
 //! [1]: https://learn.microsoft.com/en-us/typography/opentype/spec/mvar
 
+#[cfg(test)]
+mod tests;
+
 use bytewise::offset::Offset16;
 use truetype::Tag;
 

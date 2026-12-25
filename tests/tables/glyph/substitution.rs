@@ -25,6 +25,40 @@ mod adobe_vf_prototype {
     }
 
     #[test]
+    fn closure_with() {
+        let table: GlyphSubstitution = ok!(Read::read(&mut setup!(AdobeVFPrototypeTTF, "GSUB")));
+        let glyph_ids = (0..100).collect::<BTreeSet<_>>();
+        // No lookup is applied.
+        assert_eq!(
+            table.closure_with(&[5].into(), &BTreeSet::new()),
+            [5].into()
+        );
+        assert_eq!(table.closure_with(&glyph_ids, &BTreeSet::new()), glyph_ids);
+        // The lookups of feature tags give the same as the feature tags.
+        let tags = table
+            .features()
+            .headers
+            .iter()
+            .map(|header| header.tag)
+            .collect::<BTreeSet<_>>();
+        for tags in [BTreeSet::new(), tags] {
+            let lookup_indices = table.lookup_indices(&tags);
+            for glyph_ids in [[5].into(), [9].into(), glyph_ids.clone()] {
+                assert_eq!(
+                    table.closure_with(&glyph_ids, &lookup_indices),
+                    table.closure_given(&glyph_ids, &tags),
+                );
+            }
+        }
+        // All the lookups give the same as no restriction, and the indices beyond are ignored.
+        let lookup_indices = (0..=u16::MAX).collect::<BTreeSet<_>>();
+        assert_eq!(
+            table.closure_with(&glyph_ids, &lookup_indices),
+            table.closure(&glyph_ids),
+        );
+    }
+
+    #[test]
     fn write() {
         crate::support::round_trip::<opentype::tables::GlyphSubstitution>(
             crate::support::Fixture::AdobeVFPrototypeTTF,

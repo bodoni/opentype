@@ -56,8 +56,22 @@ impl Directory<Type> {
         glyph_ids: &BTreeSet<GlyphID>,
         tags: &BTreeSet<truetype::Tag>,
     ) -> BTreeSet<GlyphID> {
-        let lookup_indices = self.lookup_indices(tags);
-        self.close(glyph_ids, |index| lookup_indices.contains(&(index as u16)))
+        self.closure_with(glyph_ids, &self.lookup_indices(tags))
+    }
+
+    /// Compute the closure of a set of glyphs given lookup indices.
+    ///
+    /// Only the lookups given are applied, unlike in [`Self::closure`]. The indices can be
+    /// obtained via [`Self::lookup_indices`] once and then used for any number of sets of glyphs,
+    /// which gives what [`Self::closure_given`] does without finding the lookups anew.
+    pub fn closure_with(
+        &self,
+        glyph_ids: &BTreeSet<GlyphID>,
+        lookup_indices: &BTreeSet<u16>,
+    ) -> BTreeSet<GlyphID> {
+        self.close(glyph_ids, |index| {
+            u16::try_from(index).is_ok_and(|index| lookup_indices.contains(&index))
+        })
     }
 
     fn close<F: Fn(usize) -> bool>(

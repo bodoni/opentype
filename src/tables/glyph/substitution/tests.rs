@@ -50,6 +50,19 @@ fn closure() {
             })],
             ..Default::default()
         }),
+        // The ligature is completed by a glyph that comes after its first one has been through.
+        Type::LigatureSubstitution(substitution::Ligature {
+            coverage: cover(&[3]),
+            records: vec![Offset16(ligature::Records {
+                records: vec![Offset16(ligature::Record {
+                    glyph_id: 60,
+                    glyph_ids: vec![31],
+                    ..Default::default()
+                })],
+                ..Default::default()
+            })],
+            ..Default::default()
+        }),
         Type::AlternateSubstitution(substitution::Alternate {
             coverage: cover(&[3]),
             records: vec![Offset16(alternate::Record {
@@ -104,7 +117,12 @@ fn closure() {
         table.closure(&[1].into()),
         [1, 5, 11, 20, 21, 22, 40, 50].into(),
     );
-    assert_eq!(table.closure(&[3, 4].into()), [3, 4, 30, 31].into());
+    assert_eq!(table.closure(&[3, 4].into()), [3, 4, 30, 31, 60].into());
+    // The glyphs are more than a coverage has.
+    assert_eq!(
+        table.closure(&(1..=4).collect()),
+        [1, 2, 3, 4, 5, 11, 12, 20, 21, 22, 30, 31, 40, 50, 60].into(),
+    );
     assert_eq!(table.closure(&[13, 99].into()), [13, 23, 99].into());
 
     fn cover(glyph_ids: &[u16]) -> Offset16<coverage::Record> {

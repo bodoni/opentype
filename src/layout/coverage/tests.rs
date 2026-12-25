@@ -13,6 +13,7 @@ fn format1() {
         coverage.iter().collect::<Vec<_>>(),
         [(3, 0), (5, 1), (8, 2)],
     );
+    assert_eq!(coverage.count(), 3);
     assert_eq!(coverage.get(2), None);
     assert_eq!(coverage.get(3), Some(0));
     assert_eq!(coverage.get(4), None);
@@ -47,6 +48,7 @@ fn format2() {
         coverage.iter().collect::<Vec<_>>(),
         [(3, 0), (4, 1), (5, 2), (8, 3), (0xfffe, 4), (0xffff, 5)],
     );
+    assert_eq!(coverage.count(), 6);
     assert_eq!(coverage.get(2), None);
     assert_eq!(coverage.get(3), Some(0));
     assert_eq!(coverage.get(5), Some(2));

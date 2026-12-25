@@ -70,6 +70,21 @@ impl Record {
         }
     }
 
+    /// Return the number of glyphs.
+    pub fn count(&self) -> usize {
+        match self {
+            Record::Format1(value) => value.glyph_ids.len(),
+            Record::Format2(value) => value
+                .ranges
+                .iter()
+                .map(|record| {
+                    (record.end_glyph_id as usize + 1)
+                        .saturating_sub(record.start_glyph_id as usize)
+                })
+                .sum(),
+        }
+    }
+
     /// Return the coverage index of a glyph.
     pub fn get(&self, glyph_id: GlyphID) -> Option<u16> {
         match self {
